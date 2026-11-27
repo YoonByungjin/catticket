@@ -27,6 +27,7 @@
 | [0015](0015-ui-design-google-stitch-mcp.md) | 画面のデザインは Google Stitch を公式の MCP サーバー経由で使い、使えないときは Angular Material の標準の見た目で作る | 採用 |
 | [0016](0016-icon-font-material-symbols-npm.md) | アイコンのフォント（Material Symbols）は npm のパッケージ `@material-symbols/font-400` でアプリに同梱する | 採用 |
 | [0017](0017-frontend-lint-angular-eslint.md) | フロントエンドの静的解析（lint）は angular-eslint（Angular の公式の方法）で行い、CI で実行する | 採用 |
+| [0018](0018-map-api-key-via-backend.md) | 地図の API キーはサーバーの環境変数に置き、API（API-07）で画面に渡す | 提案 |
 
 ## テンプレート
 
