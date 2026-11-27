@@ -6,6 +6,8 @@
     API-01・02 の検索の条件（03 の 4.1）。前提: performance_effective pe、venue v を JOIN し、
     searchesTranslation のときは translation t を LEFT JOIN する（translationJoin）。パラメーターは PerformanceCondition。
     種類の違う条件は AND、同じ種類の複数の値は OR。公開中の条件（SharedSql.publicCondition）も必ず付ける。
+    LIKE のエスケープ文字は Likes と同じ「\」。文字列の '\\' と書くと MySQL の JDBC ドライバーが ? の位置を
+    読み違えた（実装のテストで確認）ため、CHAR(92) で渡す。
   -->
   <sql id="searchCondition">
     <include refid="com.catticket.common.db.SharedSql.publicCondition"/>
@@ -15,22 +17,22 @@
     <if test="to != null">
       AND pe.start_date &lt;= #{to}
     </if>
-    <if test="!districts.isEmpty()">
+    <if test="_parameter.hasDistricts()">
       AND v.district IN
       <foreach collection="districts" item="d" open="(" separator="," close=")">#{d}</foreach>
     </if>
-    <if test="hasBounds()">
+    <if test="_parameter.hasBounds()">
       AND v.latitude BETWEEN #{swLat} AND #{neLat}
       AND v.longitude BETWEEN #{swLng} AND #{neLng}
     </if>
     <if test="venueId != null">
       AND v.kopis_venue_id = #{venueId}
     </if>
-    <if test="!genres.isEmpty()">
+    <if test="_parameter.hasGenres()">
       AND pe.genre_code IN
       <foreach collection="genres" item="g" open="(" separator="," close=")">#{g}</foreach>
     </if>
-    <if test="!statuses.isEmpty()">
+    <if test="_parameter.hasStatuses()">
       AND
       <foreach collection="statuses" item="s" open="(" separator=" OR " close=")">
         <choose>
@@ -44,9 +46,9 @@
       </foreach>
     </if>
     <if test="keywordLike != null">
-      AND (pe.title LIKE #{keywordLike} ESCAPE '\'
-      <if test="searchesTranslation()">
-        OR t.translated_text LIKE #{keywordLike} ESCAPE '\'
+      AND (pe.title LIKE #{keywordLike} ESCAPE CHAR(92 USING utf8mb4)
+      <if test="_parameter.searchesTranslation()">
+        OR t.translated_text LIKE #{keywordLike} ESCAPE CHAR(92 USING utf8mb4)
       </if>
       )
     </if>
@@ -54,7 +56,7 @@
 
   <!-- 翻訳は表示する公演名（修正を反映した値）のハッシュで引く（03 の 7.2）。source_hash は一意なので行は増えない -->
   <sql id="translationJoin">
-    <if test="searchesTranslation()">
+    <if test="_parameter.searchesTranslation()">
       LEFT JOIN translation t ON t.source_hash = SHA2(pe.title, 256)
     </if>
   </sql>
@@ -77,9 +79,9 @@
     <if test="lang == @com.catticket.common.code.Lang@JA">
       LEFT JOIN translation t ON t.source_hash = SHA2(v.name, 256)
     </if>
-    WHERE (v.name LIKE #{keywordLike} ESCAPE '\'
+    WHERE (v.name LIKE #{keywordLike} ESCAPE CHAR(92 USING utf8mb4)
       <if test="lang == @com.catticket.common.code.Lang@JA">
-        OR t.translated_text LIKE #{keywordLike} ESCAPE '\'
+        OR t.translated_text LIKE #{keywordLike} ESCAPE CHAR(92 USING utf8mb4)
       </if>
       )
       AND EXISTS (

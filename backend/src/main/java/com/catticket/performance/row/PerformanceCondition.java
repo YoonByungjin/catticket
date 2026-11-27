@@ -22,7 +22,21 @@ public record PerformanceCondition(LocalDate today, LocalDate from, LocalDate to
 		statuses = statuses == null ? List.of() : List.copyOf(statuses);
 	}
 
-	/** MyBatis の OGNL から使う（地図の範囲は 4 つそろったときだけ条件にする。そろわない入力は検査で 400） */
+	// 以下は Mapper XML の <if> から _parameter.xxx() で呼ぶ（条件の判定を Java の側にまとめる）
+
+	public boolean hasDistricts() {
+		return !districts.isEmpty();
+	}
+
+	public boolean hasGenres() {
+		return !genres.isEmpty();
+	}
+
+	public boolean hasStatuses() {
+		return !statuses.isEmpty();
+	}
+
+	/** 地図の範囲は 4 つそろったときだけ条件にする（そろわない入力は検査で 400） */
 	public boolean hasBounds() {
 		return swLat != null && swLng != null && neLat != null && neLng != null;
 	}
