@@ -80,3 +80,4 @@
 | 0015 | 화면 디자인은 Google Stitch를 공식 MCP 서버를 통해 쓰고, 쓸 수 없을 때는 Angular Material 기본 겉모습으로 만든다 | 채택 |
 | 0016 | 아이콘 글꼴(Material Symbols)은 npm 패키지 `@material-symbols/font-400`으로 앱에 함께 넣는다 | 채택 |
 | 0017 | 프론트엔드 정적 분석(lint)은 angular-eslint(Angular 공식 방법)로 하고 CI에서 실행한다 | 채택 |
+| 0018 | 지도 API 키는 서버의 환경 변수에 두고, API(API-07)로 화면에 넘긴다 | 제안 |

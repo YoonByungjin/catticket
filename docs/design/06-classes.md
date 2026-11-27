@@ -1,6 +1,6 @@
 # 06. クラス設計書
 
-- 状態: レビュー済み（工程4、Issue #20。ゲート4 の reviewer の判定は条件付き承認（2026-11-09）で、ゲート4 の reviewer の指摘のうち 06 に関わるもの（軽微・提案）を反映済み。人間の承認待ち）。Issue #23（PR #32、共通部品の実装）で人間が決めた D-1〜D-4（コメント 6760227708）を 3.2・3.3・3.6・4.1・4.7・4.8・11 に反映（2026-11-10）。PR #32 の reviewer の判定は条件付き承認で、06 への指摘（U-01・U-04・U-06・U-07 の更新、4.5・7.2・8.1・3.2 の追記）を反映済み（2026-11-10。人間の確認待ち）。Issue #23 の決定 E-2・E-3（コメント 6783513546）を 3.3・11 に反映（2026-11-11）。Issue #36 で駅・コインロッカーのファイルの確認の結果と人間の決定（2026-11-19、Issue #36 のコメント）を 4.9・5.2・5.4・8.1・9 の A-07・11 の U-03 に反映（2026-11-19）。同じ Issue の実装（コミット 061e657・9f8ea15）で分かったこと（引用符の中の改行、手での実行の起動の方法・devtools・`SecurityConfig`、`StepSummary` の JSON、`error_message` の整え方、`JobLock` のテスト用のメソッド、U-11）を 3.4・5.1・5.2・5.4・11 に反映（2026-11-19）、reviewer の確認待ち
+- 状態: レビュー済み（工程4、Issue #20。ゲート4 の reviewer の判定は条件付き承認（2026-11-09）で、ゲート4 の reviewer の指摘のうち 06 に関わるもの（軽微・提案）を反映済み。人間の承認待ち）。Issue #23（PR #32、共通部品の実装）で人間が決めた D-1〜D-4（コメント 6760227708）を 3.2・3.3・3.6・4.1・4.7・4.8・11 に反映（2026-11-10）。PR #32 の reviewer の判定は条件付き承認で、06 への指摘（U-01・U-04・U-06・U-07 の更新、4.5・7.2・8.1・3.2 の追記）を反映済み（2026-11-10。人間の確認待ち）。Issue #23 の決定 E-2・E-3（コメント 6783513546）を 3.3・11 に反映（2026-11-11）。Issue #36 で駅・コインロッカーのファイルの確認の結果と人間の決定（2026-11-19、Issue #36 のコメント）を 4.9・5.2・5.4・8.1・9 の A-07・11 の U-03 に反映（2026-11-19）。同じ Issue の実装（コミット 061e657・9f8ea15）で分かったこと（引用符の中の改行、手での実行の起動の方法・devtools・`SecurityConfig`、`StepSummary` の JSON、`error_message` の整え方、`JobLock` のテスト用のメソッド、U-11）を 3.4・5.1・5.2・5.4・11 に反映（2026-11-19）、reviewer の確認待ち。Issue #48 で地図のキーを渡す API-07（ADR 0018、提案）を 2.1・3.1・4.1・6.2・8.1・8.2・10 に追加（2026-11-27）、人間の承認待ち
 - 担当: architect
 - 入力: `01-requirements.md`、`02-screens.md`、`03-api.md`（API 仕様の詳細）、`04-tables.md` と `backend/src/main/resources/db/migration/V1__create_schema.sql`、`05-batch.md`、ADR 0001〜0016。
 - 対象: バックエンド（`backend/`、Spring Boot）だけ。Angular のクラス設計は対象外（工程5で frontend-dev が `02`・`03`・`07` から作る）。
@@ -47,7 +47,7 @@
 | パッケージ | 中身 | 対応 API・バッチ |
 |---|---|---|
 | `com.catticket` | `CatticketApplication`（起動。5.1） | — |
-| `com.catticket.performance` | 公演の検索・地図・詳細、会場候補 | API-01, 02, 03, 06 |
+| `com.catticket.performance` | 公演の検索・地図・詳細、会場候補、地図のキー（ADR 0018） | API-01, 02, 03, 06, 07 |
 | `com.catticket.surrounding` | 会場・現在地の周辺（駅・ロッカー・会場）と、駅・コインロッカーのファイルの取り込み（05 の 1 の表で B-02 の機能名は `surrounding`） | API-04, 05、B-02 |
 | `com.catticket.review` | レビュー | API-10〜13 |
 | `com.catticket.ranking` | ランキング・急上昇・ジャンル動向 | API-20〜22 |
@@ -105,7 +105,7 @@ flowchart LR
 
 | クラス | パッケージ | 役割 |
 |---|---|---|
-| `CatticketProperties` | `common.config` | `@ConfigurationProperties("catticket")` の `record`（入れ子の record: `Kopis`, `Azure`, `Recaptcha`, `Mail`, `Admin`, `Subway`, `Scheduler`, `publicBaseUrl`, `task`）。キーは 8 |
+| `CatticketProperties` | `common.config` | `@ConfigurationProperties("catticket")` の `record`（入れ子の record: `Kopis`, `Azure`, `Recaptcha`, `GoogleMaps`（`apiKey`。ADR 0018）, `Mail`, `Admin`, `Subway`, `Scheduler`, `publicBaseUrl`, `task`）。キーは 8 |
 | `ClockConfig` | `common.config` | `Clock` の Bean（`Clock.system(ZoneId.of("Asia/Seoul"))`） |
 | `HttpClientConfig` | `common.config` | 外部 API ごとの `RestClient`（`@Qualifier("kopisRestClient")` など。7） |
 | `JacksonConfig` | `common.config` | `JsonMapperBuilderCustomizer`（3.3 の型の厳しさ） |
@@ -301,8 +301,13 @@ flowchart LR
 | API-02 | `MarkersResponse markers(@Valid PerformanceFilterQuery filter)` — `GET /performances/markers` |
 | API-03 | `PerformanceDetailResponse detail(@PathVariable String performanceId, @Valid LangQuery lang, @AuthenticationPrincipal SessionUser user)` — `GET /performances/{performanceId}`。`PathIds` で形を確かめる（3.3） |
 | API-06 | `VenueCandidatesResponse venues(@Valid VenueSearchQuery query)` — `GET /venues` |
+| API-07 | `MapConfigResponse mapConfig()` — `GET /map-config`（ADR 0018） |
 
-**DTO**（`performance.dto`）: `PerformanceFilterQuery`（`lang`, `from`, `to`, `List<String> district`, `swLat`, `swLng`, `neLat`, `neLng`, `venueId`, `List<String> genre`, `List<String> status`, `keyword`。`@ValidPerformanceFilter`。`district` の要素は `@OneOfEnum(SeoulDistrict.class)`（韓国語の名前で比べる）、`genre` の要素は `@OneOfEnum(Genre.class)`（3.3）。`toCondition(LocalDate today)` で下の `PerformanceCondition` にする）、`MarkersResponse(List<MarkerItem> markers)`、`MarkerItem(venueId, LocalizedText name, BigDecimal latitude, BigDecimal longitude, int performanceCount)`、`PerformanceDetailResponse`（03 の API-03 の項目。入れ子に `VenueDetail`, `BookingSiteItem`, `RankingBadge`, `Viewer`）、`VenueSearchQuery(keyword, lang)`、`VenueCandidatesResponse(List<VenueCandidate> items)`。
+- **API-07 は Service を通さない**: `PerformanceController` がコンストラクタで `CatticketProperties` を受け取り、`MapConfigResponse.of(properties.googleMaps().apiKey())` を返すだけ。設定の値を DTO に変えるだけで、業務ロジック・DB・トランザクションがないため（Controller の役割の「レスポンス変換」の範囲。Mapper も呼ばないので層の飛ばしにならない）。`googleMaps` がない（`null`）ときも `apiKey` は `null`。
+- キーの値をログに出さない（7.1 の最後と同じ）。
+- テスト（`@WebMvcTest`。7.2）: ① キーを設定（テスト用の偽の値。例 `test-maps-key`）→ 200・`apiKey` がその値、② 空 `""`・空白だけ → 200・`"apiKey": null`、③ 未ログイン・CSRF のトークンなしで 200（GET・`permitAll`。3.4 の表の「GET の API」）。`CatticketProperties` はテストの中で組み立てて渡す（`@Import` または `@TestConfiguration`）。
+
+**DTO**（`performance.dto`）: `MapConfigResponse(String apiKey)`（`static MapConfigResponse of(String raw)`: `raw` を `strip()` し、`null`・空なら `apiKey = null`。03 の API-07）、`PerformanceFilterQuery`（`lang`, `from`, `to`, `List<String> district`, `swLat`, `swLng`, `neLat`, `neLng`, `venueId`, `List<String> genre`, `List<String> status`, `keyword`。`@ValidPerformanceFilter`。`district` の要素は `@OneOfEnum(SeoulDistrict.class)`（韓国語の名前で比べる）、`genre` の要素は `@OneOfEnum(Genre.class)`（3.3）。`toCondition(LocalDate today)` で下の `PerformanceCondition` にする）、`MarkersResponse(List<MarkerItem> markers)`、`MarkerItem(venueId, LocalizedText name, BigDecimal latitude, BigDecimal longitude, int performanceCount)`、`PerformanceDetailResponse`（03 の API-03 の項目。入れ子に `VenueDetail`, `BookingSiteItem`, `RankingBadge`, `Viewer`）、`VenueSearchQuery(keyword, lang)`、`VenueCandidatesResponse(List<VenueCandidate> items)`。
 
 **`PerformanceService`**
 
@@ -780,6 +785,7 @@ CatTicket の会員登録を完了するには、下のリンクを開いてく�
 | API | Service のメソッド | 範囲 | ロック |
 |---|---|---|---|
 | API-01〜06, 10, 20〜22, 30, 43, 50, 51, 55 | 各 Service の参照 | RO | なし |
+| API-07 | —（Service を使わない。4.1） | — | なし |
 | API-11 | `ReviewService.create` | RW | なし（一意制約で重複を防ぐ） |
 | API-12, 13 | `ReviewService.update`・`delete` | RW | `review` の行 `FOR UPDATE` |
 | API-31 | `AuthLoginService.login` | RW（`noRollbackFor = ApiException.class`） | `app_user` の行 |
@@ -961,6 +967,8 @@ catticket:
     project-id: ${RECAPTCHA_PROJECT_ID:}
     api-key: ${RECAPTCHA_API_KEY:}
     site-key: ${RECAPTCHA_SITE_KEY:}
+  google-maps:
+    api-key: ${GOOGLE_MAPS_API_KEY:}    # ADR 0018。API-07 で画面に渡す（ブラウザに出るキー）
   mail:
     from: ${MAIL_USERNAME:}
     daily-limit: 400
@@ -995,6 +1003,7 @@ catticket:
 | `RECAPTCHA_PROJECT_ID` | `catticket.recaptcha.project-id` | Google Cloud のプロジェクト ID | 新規 |
 | `RECAPTCHA_API_KEY` | `catticket.recaptcha.api-key` | `CreateAssessment` の API キー（サーバー用。フロントエンドに出さない） | 新規 |
 | `RECAPTCHA_SITE_KEY` | `catticket.recaptcha.site-key` | サイトキー（評価の本文に入れる。フロントエンドのビルドの設定にも同じ値を入れる。11 の U-08） | 新規 |
+| `GOOGLE_MAPS_API_KEY` | `catticket.google-maps.api-key` | Google Maps JavaScript API のキー（ブラウザに出る。API-07 で画面に渡す。ADR 0018。リファラーと API の制限は ADR 0006 決定6。開発用と本番用で分ける） | 新規（Issue #48） |
 | `MAIL_USERNAME` | `spring.mail.username`, `catticket.mail.from` | Gmail のアドレス | 新規 |
 | `MAIL_APP_PASSWORD` | `spring.mail.password` | Gmail のアプリ パスワード | 新規 |
 | `CATTICKET_PUBLIC_BASE_URL` | `catticket.public-base-url` | メールのリンクの公開の URL（ADR 0010） | 新規 |
@@ -1023,7 +1032,7 @@ catticket:
 
 | 要件 | 画面 | API・バッチ | テーブル | クラス |
 |---|---|---|---|---|
-| F-01 | SC-01 | API-01, 02、B-01 | `performance`, `venue`, `override` | `PerformanceController`・`PerformanceService`・`PerformanceMapper`、`PerformanceCollectStep` |
+| F-01 | SC-01 | API-01, 02, 07、B-01 | `performance`, `venue`, `override` | `PerformanceController`・`PerformanceService`・`PerformanceMapper`、`PerformanceCollectStep`、`PerformanceController.mapConfig`（API-07。テーブルを使わない） |
 | F-02 | SC-01 | API-01, 02, 06、B-01 | `performance`, `venue`, `override`, `translation` | `PerformanceService`（`search`・`markers`・`findVenueCandidates`）、`ValidPerformanceFilter`、`DistrictParser`、`TranslationService` |
 | F-03 | SC-02, SC-99 | API-03、B-01 | `performance`, `venue`, `override`, `booking_site`, `review`, `ranking_collection`, `ranking_entry` | `PerformanceService.getDetail`、`RankingService.findRankingsOf`、`ReviewService.findRatingStats` |
 | F-04 | SC-02 | API-03、B-01 | `booking_site`, `override` | `PerformanceMapper.findBookingSites`、`PerformanceSaveService` |
@@ -1070,7 +1079,7 @@ catticket:
 
 ### 10.1 逆向きの確認（余分がないこと）
 
-- 4 のすべての Controller のメソッドは 03 の API に対応し、03 のすべての API（API-01〜06, 10〜13, 20〜22, 30〜38, 40〜45, 50〜56）に受け持つクラスがある（API-32 は `SecurityConfig` の `logout`）。03 にない API のメソッドは置いていない。
+- 4 のすべての Controller のメソッドは 03 の API に対応し、03 のすべての API（API-01〜07, 10〜13, 20〜22, 30〜38, 40〜45, 50〜56）に受け持つクラスがある（API-32 は `SecurityConfig` の `logout`）。03 にない API のメソッドは置いていない。
 - 5 のジョブは 05 の B-01〜B-04 だけ。運営者のための API・画面は置いていない（05 の 1.1）。
 - 要件 ID のない機能のクラス（通知、メールの再送、検索条件の保存など）は置いていない。共通の部品（`common.*`、`summary`）は上の表のいずれかの行で使う。
 - テーブルは V1 の 18 個とビュー `performance_effective` を使い、06 で新しいテーブル・列は要らない（db-designer に渡すものはない）。
@@ -1099,7 +1108,7 @@ catticket:
 
 ### 06. 클래스 설계서
 
-- 상태: 리뷰 완료(공정 4, Issue #20. 관문 4의 reviewer 판정은 조건부 승인(2026-11-09)이며, 관문 4 reviewer의 지적 중 06에 관련된 것(경미·제안)을 반영함. 사람의 승인 대기). Issue #23(PR #32, 공통 부품 구현)에서 사람이 정한 D-1~D-4(코멘트 6760227708)를 3.2·3.3·3.6·4.1·4.7·4.8·11에 반영(2026-11-10). PR #32의 reviewer 판정은 조건부 승인이며, 06에 대한 지적(U-01·U-04·U-06·U-07 갱신, 4.5·7.2·8.1·3.2 추가 기술)을 반영함(2026-11-10. 사람의 확인 대기). Issue #23의 결정 E-2·E-3(코멘트 6783513546)을 3.3·11에 반영(2026-11-11). Issue #36에서 역·물품보관함 파일 확인 결과와 사람의 결정(2026-11-19, Issue #36 코멘트)을 4.9·5.2·5.4·8.1·9의 A-07·11의 U-03에 반영(2026-11-19). 같은 Issue의 구현(커밋 061e657·9f8ea15)에서 알게 된 것(따옴표 안의 줄바꿈, 수동 실행의 기동 방법·devtools·`SecurityConfig`, `StepSummary`의 JSON, `error_message` 다듬기, `JobLock` 테스트용 메서드, U-11)을 3.4·5.1·5.2·5.4·11에 반영(2026-11-19), reviewer 확인 대기
+- 상태: 리뷰 완료(공정 4, Issue #20. 관문 4의 reviewer 판정은 조건부 승인(2026-11-09)이며, 관문 4 reviewer의 지적 중 06에 관련된 것(경미·제안)을 반영함. 사람의 승인 대기). Issue #23(PR #32, 공통 부품 구현)에서 사람이 정한 D-1~D-4(코멘트 6760227708)를 3.2·3.3·3.6·4.1·4.7·4.8·11에 반영(2026-11-10). PR #32의 reviewer 판정은 조건부 승인이며, 06에 대한 지적(U-01·U-04·U-06·U-07 갱신, 4.5·7.2·8.1·3.2 추가 기술)을 반영함(2026-11-10. 사람의 확인 대기). Issue #23의 결정 E-2·E-3(코멘트 6783513546)을 3.3·11에 반영(2026-11-11). Issue #36에서 역·물품보관함 파일 확인 결과와 사람의 결정(2026-11-19, Issue #36 코멘트)을 4.9·5.2·5.4·8.1·9의 A-07·11의 U-03에 반영(2026-11-19). 같은 Issue의 구현(커밋 061e657·9f8ea15)에서 알게 된 것(따옴표 안의 줄바꿈, 수동 실행의 기동 방법·devtools·`SecurityConfig`, `StepSummary`의 JSON, `error_message` 다듬기, `JobLock` 테스트용 메서드, U-11)을 3.4·5.1·5.2·5.4·11에 반영(2026-11-19), reviewer 확인 대기. Issue #48에서 지도 키를 넘기는 API-07(ADR 0018, 제안)을 2.1·3.1·4.1·6.2·8.1·8.2·10에 추가(2026-11-27), 사람의 승인 대기
 - 담당: architect
 - 입력: `01-requirements.md`, `02-screens.md`, `03-api.md`(API 사양 상세), `04-tables.md`와 `backend/src/main/resources/db/migration/V1__create_schema.sql`, `05-batch.md`, ADR 0001~0016.
 - 대상: 백엔드(`backend/`, Spring Boot)만. Angular 클래스 설계는 대상 외(공정 5에서 frontend-dev가 `02`·`03`·`07`로 만든다).
@@ -1147,7 +1156,7 @@ catticket:
 | 패키지 | 내용 | 대응 API·배치 |
 |---|---|---|
 | `com.catticket` | `CatticketApplication`(기동. 5.1) | — |
-| `com.catticket.performance` | 공연 검색·지도·상세, 공연장 후보 | API-01, 02, 03, 06 |
+| `com.catticket.performance` | 공연 검색·지도·상세, 공연장 후보, 지도 키(ADR 0018) | API-01, 02, 03, 06, 07 |
 | `com.catticket.surrounding` | 공연장·현재 위치 주변(역·물품보관함·공연장)과 역·물품보관함 파일 수집(05의 1 표에서 B-02의 기능명은 `surrounding`) | API-04, 05, B-02 |
 | `com.catticket.review` | 리뷰 | API-10~13 |
 | `com.catticket.ranking` | 순위·급상승·장르 동향 | API-20~22 |
@@ -1186,7 +1195,7 @@ catticket:
 
 | 클래스 | 패키지 | 역할 |
 |---|---|---|
-| `CatticketProperties` | `common.config` | `@ConfigurationProperties("catticket")` `record`(중첩 record: `Kopis`, `Azure`, `Recaptcha`, `Mail`, `Admin`, `Subway`, `Scheduler`, `publicBaseUrl`, `task`). 키는 8 |
+| `CatticketProperties` | `common.config` | `@ConfigurationProperties("catticket")` `record`(중첩 record: `Kopis`, `Azure`, `Recaptcha`, `GoogleMaps`(`apiKey`. ADR 0018), `Mail`, `Admin`, `Subway`, `Scheduler`, `publicBaseUrl`, `task`). 키는 8 |
 | `ClockConfig` | `common.config` | `Clock` Bean(`Clock.system(ZoneId.of("Asia/Seoul"))`) |
 | `HttpClientConfig` | `common.config` | 외부 API별 `RestClient`(`@Qualifier("kopisRestClient")` 등. 7) |
 | `JacksonConfig` | `common.config` | `JsonMapperBuilderCustomizer`(3.3의 타입 엄격함) |
@@ -1382,8 +1391,13 @@ Cookie(8의 `application.yml`): 세션 유효 시간 30분, `http-only: true`, `
 | API-02 | `MarkersResponse markers(@Valid PerformanceFilterQuery filter)` — `GET /performances/markers` |
 | API-03 | `PerformanceDetailResponse detail(@PathVariable String performanceId, @Valid LangQuery lang, @AuthenticationPrincipal SessionUser user)` — `GET /performances/{performanceId}`. `PathIds`로 형식 확인(3.3) |
 | API-06 | `VenueCandidatesResponse venues(@Valid VenueSearchQuery query)` — `GET /venues` |
+| API-07 | `MapConfigResponse mapConfig()` — `GET /map-config`(ADR 0018) |
 
-DTO(`performance.dto`): `PerformanceFilterQuery`(`lang`, `from`, `to`, `List<String> district`, `swLat`, `swLng`, `neLat`, `neLng`, `venueId`, `List<String> genre`, `List<String> status`, `keyword`. `@ValidPerformanceFilter`. `district`의 요소는 `@OneOfEnum(SeoulDistrict.class)`(한국어 이름으로 비교), `genre`의 요소는 `@OneOfEnum(Genre.class)`(3.3). `toCondition(LocalDate today)`로 아래 `PerformanceCondition`으로 만든다), `MarkersResponse(List<MarkerItem> markers)`, `MarkerItem(venueId, LocalizedText name, BigDecimal latitude, BigDecimal longitude, int performanceCount)`, `PerformanceDetailResponse`(03의 API-03 항목. 중첩 `VenueDetail`, `BookingSiteItem`, `RankingBadge`, `Viewer`), `VenueSearchQuery(keyword, lang)`, `VenueCandidatesResponse(List<VenueCandidate> items)`.
+- **API-07은 Service를 거치지 않는다**: `PerformanceController`가 생성자로 `CatticketProperties`를 받고 `MapConfigResponse.of(properties.googleMaps().apiKey())`를 돌려줄 뿐이다. 설정 값을 DTO로 바꿀 뿐이고 업무 로직·DB·트랜잭션이 없기 때문(Controller 역할의 "응답 변환" 범위. Mapper도 호출하지 않으므로 계층 건너뛰기가 아니다). `googleMaps`가 없을(`null`) 때도 `apiKey`는 `null`.
+- 키 값을 로그에 내지 않는다(7.1의 마지막과 같다).
+- 테스트(`@WebMvcTest`. 7.2): ① 키를 설정(테스트용 가짜 값. 예 `test-maps-key`) → 200·`apiKey`가 그 값, ② 빈 값 `""`·공백뿐 → 200·`"apiKey": null`, ③ 미로그인·CSRF 토큰 없이 200(GET·`permitAll`. 3.4 표의 "GET API"). `CatticketProperties`는 테스트 안에서 만들어 넘긴다(`@Import` 또는 `@TestConfiguration`).
+
+DTO(`performance.dto`): `MapConfigResponse(String apiKey)`(`static MapConfigResponse of(String raw)`: `raw`를 `strip()`하고 `null`·빈 값이면 `apiKey = null`. 03의 API-07), `PerformanceFilterQuery`(`lang`, `from`, `to`, `List<String> district`, `swLat`, `swLng`, `neLat`, `neLng`, `venueId`, `List<String> genre`, `List<String> status`, `keyword`. `@ValidPerformanceFilter`. `district`의 요소는 `@OneOfEnum(SeoulDistrict.class)`(한국어 이름으로 비교), `genre`의 요소는 `@OneOfEnum(Genre.class)`(3.3). `toCondition(LocalDate today)`로 아래 `PerformanceCondition`으로 만든다), `MarkersResponse(List<MarkerItem> markers)`, `MarkerItem(venueId, LocalizedText name, BigDecimal latitude, BigDecimal longitude, int performanceCount)`, `PerformanceDetailResponse`(03의 API-03 항목. 중첩 `VenueDetail`, `BookingSiteItem`, `RankingBadge`, `Viewer`), `VenueSearchQuery(keyword, lang)`, `VenueCandidatesResponse(List<VenueCandidate> items)`.
 
 `PerformanceService`
 
@@ -1838,6 +1852,7 @@ Service
 | API | Service 메서드 | 범위 | 잠금 |
 |---|---|---|---|
 | API-01~06, 10, 20~22, 30, 43, 50, 51, 55 | 각 Service 조회 | RO | 없음 |
+| API-07 | —(Service를 쓰지 않는다. 4.1) | — | 없음 |
 | API-11 | `ReviewService.create` | RW | 없음(유일 제약으로 중복 방지) |
 | API-12, 13 | `ReviewService.update`·`delete` | RW | `review` 행 `FOR UPDATE` |
 | API-31 | `AuthLoginService.login` | RW(`noRollbackFor = ApiException.class`) | `app_user` 행 |
@@ -1914,7 +1929,7 @@ B-04(`AuthPurgeService.purgeExpiredSignups`): 5.6대로, 트랜잭션 1개에서
 
 #### 8. 설정
 
-**8.1 `application.yml` 키**: YAML 블록은 일본어 부분 8.1과 같다. 요점: `spring.datasource.url`에 기존 값(`createDatabaseIfNotExist=true`)과 A-05의 `connectionTimeZone=Asia/Seoul&forceConnectionTimeZoneToSession=true`, `spring.jackson.deserialization.accept-float-as-int: false`, `spring.mail.*`(smtp.gmail.com:587, STARTTLS 필수, UTF-8, 타임아웃 5000/10000/10000 ms), `server.forward-headers-strategy: native`, `server.servlet.session.timeout: 30m`과 Cookie(`http-only`, `secure: ${SESSION_COOKIE_SECURE:true}`, `same-site: lax`), `mybatis`(기존), `catticket.*`(`public-base-url`, `scheduler.enabled`, `kopis.*`(기본 URL·키·간격 500ms), `azure.*`(엔드포인트·키·지역·1회 10000자·분당 30000자·월 1800000자), `recaptcha.*`, `mail.from`·`daily-limit: 400`, `admin.*`, `subway.*`(파일 경로 4개·문자 코드 `MS949`. 값은 일본어 부분 8.1의 YAML 블록 그대로. U-03에서 확정)).
+**8.1 `application.yml` 키**: YAML 블록은 일본어 부분 8.1과 같다. 요점: `spring.datasource.url`에 기존 값(`createDatabaseIfNotExist=true`)과 A-05의 `connectionTimeZone=Asia/Seoul&forceConnectionTimeZoneToSession=true`, `spring.jackson.deserialization.accept-float-as-int: false`, `spring.mail.*`(smtp.gmail.com:587, STARTTLS 필수, UTF-8, 타임아웃 5000/10000/10000 ms), `server.forward-headers-strategy: native`, `server.servlet.session.timeout: 30m`과 Cookie(`http-only`, `secure: ${SESSION_COOKIE_SECURE:true}`, `same-site: lax`), `mybatis`(기존), `catticket.*`(`public-base-url`, `scheduler.enabled`, `kopis.*`(기본 URL·키·간격 500ms), `azure.*`(엔드포인트·키·지역·1회 10000자·분당 30000자·월 1800000자), `recaptcha.*`, `google-maps.api-key: ${GOOGLE_MAPS_API_KEY:}`(ADR 0018. API-07로 화면에 넘긴다), `mail.from`·`daily-limit: 400`, `admin.*`, `subway.*`(파일 경로 4개·문자 코드 `MS949`. 값은 일본어 부분 8.1의 YAML 블록 그대로. U-03에서 확정)).
 
 - `catticket.subway.*`는 U-03에서 파일명이 정해졌으므로(2026-11-19), B-02를 만드는 PR(Issue #36)에서 위 값을 `application.yml`에 더한다(그때까지는 두지 않는다. `application.yml`의 지금 주석을 대체한다).
   - 파일명에 공백·괄호·한글이 있으므로 값은 `"`로 감싼다(YAML로 잘못 읽히지 않게). `application.yml`은 UTF-8로 읽힌다. `classpath:` 파일은 jar 안에서도 `Resource.getInputStream()`으로 읽는다(`getFile()`은 jar 안에서 쓸 수 없으므로 쓰지 않는다).
@@ -1936,6 +1951,7 @@ B-04(`AuthPurgeService.purgeExpiredSignups`): 5.6대로, 트랜잭션 1개에서
 | `RECAPTCHA_PROJECT_ID` | `catticket.recaptcha.project-id` | Google Cloud 프로젝트 ID | 신규 |
 | `RECAPTCHA_API_KEY` | `catticket.recaptcha.api-key` | `CreateAssessment`의 API 키(서버용. 프론트엔드에 내지 않음) | 신규 |
 | `RECAPTCHA_SITE_KEY` | `catticket.recaptcha.site-key` | 사이트 키(평가 본문에 넣는다. 프론트엔드 빌드 설정에도 같은 값. 11의 U-08) | 신규 |
+| `GOOGLE_MAPS_API_KEY` | `catticket.google-maps.api-key` | Google Maps JavaScript API 키(브라우저에 노출됨. API-07로 화면에 넘긴다. ADR 0018. 리퍼러와 API 제한은 ADR 0006 결정 6. 개발용과 운영용을 나눈다) | 신규(Issue #48) |
 | `MAIL_USERNAME` | `spring.mail.username`, `catticket.mail.from` | Gmail 주소 | 신규 |
 | `MAIL_APP_PASSWORD` | `spring.mail.password` | Gmail 앱 비밀번호 | 신규 |
 | `CATTICKET_PUBLIC_BASE_URL` | `catticket.public-base-url` | 메일 링크의 공개 URL(ADR 0010) | 신규 |
@@ -1964,7 +1980,7 @@ B-04(`AuthPurgeService.purgeExpiredSignups`): 5.6대로, 트랜잭션 1개에서
 
 | 요건 | 화면 | API·배치 | 테이블 | 클래스 |
 |---|---|---|---|---|
-| F-01 | SC-01 | API-01, 02, B-01 | `performance`, `venue`, `override` | `PerformanceController`·`PerformanceService`·`PerformanceMapper`, `PerformanceCollectStep` |
+| F-01 | SC-01 | API-01, 02, 07, B-01 | `performance`, `venue`, `override` | `PerformanceController`·`PerformanceService`·`PerformanceMapper`, `PerformanceCollectStep`, `PerformanceController.mapConfig`(API-07. 테이블을 쓰지 않는다) |
 | F-02 | SC-01 | API-01, 02, 06, B-01 | `performance`, `venue`, `override`, `translation` | `PerformanceService`(`search`·`markers`·`findVenueCandidates`), `ValidPerformanceFilter`, `DistrictParser`, `TranslationService` |
 | F-03 | SC-02, SC-99 | API-03, B-01 | `performance`, `venue`, `override`, `booking_site`, `review`, `ranking_collection`, `ranking_entry` | `PerformanceService.getDetail`, `RankingService.findRankingsOf`, `ReviewService.findRatingStats` |
 | F-04 | SC-02 | API-03, B-01 | `booking_site`, `override` | `PerformanceMapper.findBookingSites`, `PerformanceSaveService` |
@@ -2011,7 +2027,7 @@ B-04(`AuthPurgeService.purgeExpiredSignups`): 5.6대로, 트랜잭션 1개에서
 
 **10.1 역방향 확인(불필요한 것이 없음)**
 
-- 4의 모든 Controller 메서드는 03의 API에 대응하고, 03의 모든 API(API-01~06, 10~13, 20~22, 30~38, 40~45, 50~56)에 맡는 클래스가 있다(API-32는 `SecurityConfig`의 `logout`). 03에 없는 API의 메서드는 두지 않았다.
+- 4의 모든 Controller 메서드는 03의 API에 대응하고, 03의 모든 API(API-01~07, 10~13, 20~22, 30~38, 40~45, 50~56)에 맡는 클래스가 있다(API-32는 `SecurityConfig`의 `logout`). 03에 없는 API의 메서드는 두지 않았다.
 - 5의 잡은 05의 B-01~B-04뿐. 운영자를 위한 API·화면은 두지 않았다(05의 1.1).
 - 요건 ID가 없는 기능의 클래스(알림, 메일 재발송, 검색 조건 저장 등)는 두지 않았다. 공통 부품(`common.*`, `summary`)은 위 표의 어느 행에서 쓴다.
 - 테이블은 V1의 18개와 뷰 `performance_effective`를 쓰고, 06에서 새 테이블·열은 필요 없다(db-designer에게 넘길 것 없음).
