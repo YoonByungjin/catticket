@@ -55,7 +55,7 @@ reviewer の判定とゲート:
 |---|---|---|
 | 人間 | 決定、Orca での worktree 作成、ゲートの承認、マージ | すべて |
 | PM（Claude デスクトップの会話） | ロードマップ、要件のインタビュー、Issue の作成とブランチ名の決定、PR レビューの補助、試作を人間に見せて確認を取り、決定を Issue にコメントする | GitHub Issue（リポジトリのファイルは変更しない） |
-| 実行 Claude（Orca の Claude Code） | サブエージェントの呼び出し、コミット、push、PR の作成、CI の保守、リリース（工程7） | `.github/`, `CLAUDE.md`, `.claude/`, `compose.yaml`, `.gitignore`, `.worktreeinclude`, `scripts/`, `docs/ops/`, `docs/learning/`（README のルール・テンプレート部分と、人間に頼まれた下書き・一覧の行）, `README.md`, `docs/design/README.md` と `docs/adr/README.md` のルール・テンプレート部分（状態欄と ADR 一覧の行を除く） |
+| 実行 Claude（Orca の Claude Code） | サブエージェントの呼び出し、コミット、push、PR の作成、CI の保守、リリース（工程7） | `.github/`, `CLAUDE.md`, `.claude/`, `compose.yaml`, `.gitignore`, `.worktreeinclude`, `.env.example`, `scripts/`, `docs/ops/`, `docs/learning/`（README のルール・テンプレート部分と、人間に頼まれた下書き・一覧の行）, `README.md`, `docs/design/README.md` と `docs/adr/README.md` のルール・テンプレート部分（状態欄と ADR 一覧の行を除く） |
 | サブエージェント | 指定されたブランチで作業し、コミットまで | 下の表 |
 
 ### エージェント体制
@@ -254,7 +254,7 @@ reviewer의 판정과 관문:
 |---|---|---|
 | 사람 | 결정, Orca에서 worktree 생성, 관문 승인, 머지 | 전부 |
 | PM(Claude 데스크톱 대화) | 로드맵, 요건 인터뷰, Issue 작성과 브랜치 이름 결정, PR 리뷰 보조, 시안을 사람에게 보여주고 확인을 받아 결정을 Issue에 코멘트한다 | GitHub Issue(저장소 파일은 바꾸지 않음) |
-| 실행 Claude(Orca의 Claude Code) | 서브 에이전트 호출, 커밋, push, PR 생성, CI 관리, 릴리스(공정 7) | `.github/`, `CLAUDE.md`, `.claude/`, `compose.yaml`, `.gitignore`, `.worktreeinclude`, `scripts/`, `docs/ops/`, `docs/learning/`(README의 규칙·템플릿 부분과, 사람이 부탁한 초안·목록 행), `README.md`, `docs/design/README.md`와 `docs/adr/README.md`의 규칙·템플릿 부분(상태란과 ADR 목록의 행은 제외) |
+| 실행 Claude(Orca의 Claude Code) | 서브 에이전트 호출, 커밋, push, PR 생성, CI 관리, 릴리스(공정 7) | `.github/`, `CLAUDE.md`, `.claude/`, `compose.yaml`, `.gitignore`, `.worktreeinclude`, `.env.example`, `scripts/`, `docs/ops/`, `docs/learning/`(README의 규칙·템플릿 부분과, 사람이 부탁한 초안·목록 행), `README.md`, `docs/design/README.md`와 `docs/adr/README.md`의 규칙·템플릿 부분(상태란과 ADR 목록의 행은 제외) |
 | 서브 에이전트 | 지정된 브랜치에서 작업하고 커밋까지 | 아래 표 |
 
 ### 에이전트 체제
