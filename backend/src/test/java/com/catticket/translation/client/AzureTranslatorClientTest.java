@@ -48,7 +48,7 @@ class AzureTranslatorClientTest {
 		server = MockRestServiceServer.bindTo(builder).build();
 		CatticketProperties props = new CatticketProperties(null, null, null,
 				new CatticketProperties.Azure(ENDPOINT, key, region, 10000, 30000, 1800000), null, null, null, null,
-				null);
+				null, null);
 		return new AzureTranslatorClient(builder.build(), props);
 	}
 

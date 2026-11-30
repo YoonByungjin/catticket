@@ -42,7 +42,7 @@ class KopisCallPolicyTest {
 	static KopisCallPolicy newPolicy(List<Duration> slept, Duration interval, CallLimit limit) {
 		CatticketProperties props = new CatticketProperties(null, null,
 				new CatticketProperties.Kopis("http://kopis.test", "k", interval, limit), null, null, null, null,
-				null, null);
+				null, null, null);
 		return new KopisCallPolicy(new Retry(slept::add), slept::add, props);
 	}
 

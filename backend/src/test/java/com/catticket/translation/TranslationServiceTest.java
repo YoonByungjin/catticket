@@ -75,7 +75,7 @@ class TranslationServiceTest {
 	private static CatticketProperties props(String key) {
 		return new CatticketProperties(null, null, null,
 				new CatticketProperties.Azure("https://translator.test", key, "", 10000, 30000, 1800000), null, null,
-				null, null, null);
+				null, null, null, null);
 	}
 
 	/** 各種類の読みが、1回目に texts を返し、2回目からは空（保存した分は出ない） */
