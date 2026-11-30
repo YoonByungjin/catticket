@@ -59,6 +59,10 @@ class MapConfigWebMvcTest {
 		@MockitoBean
 		AuthSessionService authSessionService;
 
+		// PerformanceController の依存。API-07 では呼ばない
+		@MockitoBean
+		PerformanceService performanceService;
+
 		@Test
 		void returnsStrippedKeyWithoutLoginOrCsrf() throws Exception {
 			// 未ログイン・CSRF のトークンなしでも 200（GET は permitAll。06 の 3.4）。lang は受け取らず無視する
@@ -108,6 +112,10 @@ class MapConfigWebMvcTest {
 		@MockitoBean
 		AuthSessionService authSessionService;
 
+		// PerformanceController の依存。API-07 では呼ばない
+		@MockitoBean
+		PerformanceService performanceService;
+
 		@Test
 		void blankKeyIsNull() throws Exception {
 			mvc.perform(get("/api/map-config"))
@@ -138,6 +146,10 @@ class MapConfigWebMvcTest {
 		@MockitoBean
 		AuthSessionService authSessionService;
 
+		// PerformanceController の依存。API-07 では呼ばない
+		@MockitoBean
+		PerformanceService performanceService;
+
 		@Test
 		void missingSectionIsNull() throws Exception {
 			mvc.perform(get("/api/map-config"))
@@ -165,6 +177,10 @@ class MapConfigWebMvcTest {
 
 		@MockitoBean
 		AuthSessionService authSessionService;
+
+		// PerformanceController の依存。API-07 では呼ばない
+		@MockitoBean
+		PerformanceService performanceService;
 
 		@Test
 		void emptyKeyIsNull() throws Exception {

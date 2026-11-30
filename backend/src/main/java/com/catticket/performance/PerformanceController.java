@@ -1,11 +1,17 @@
 package com.catticket.performance;
 
+import jakarta.validation.Valid;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.catticket.common.config.CatticketProperties;
 import com.catticket.performance.dto.MapConfigResponse;
+import com.catticket.performance.dto.MarkersResponse;
+import com.catticket.performance.dto.PerformanceFilterQuery;
+import com.catticket.performance.dto.VenueCandidatesResponse;
+import com.catticket.performance.dto.VenueSearchQuery;
 
 /**
  * 公演・会場の API（06 の 4.1）。
@@ -14,10 +20,25 @@ import com.catticket.performance.dto.MapConfigResponse;
 @RequestMapping("/api")
 public class PerformanceController {
 
+	private final PerformanceService performanceService;
+
 	private final CatticketProperties properties;
 
-	public PerformanceController(CatticketProperties properties) {
+	public PerformanceController(PerformanceService performanceService, CatticketProperties properties) {
+		this.performanceService = performanceService;
 		this.properties = properties;
+	}
+
+	/** API-02: 地図の印（条件は API-01 と同じ。ページなし） */
+	@GetMapping("/performances/markers")
+	public MarkersResponse markers(@Valid PerformanceFilterQuery filter) {
+		return performanceService.markers(filter);
+	}
+
+	/** API-06: 会場の候補 */
+	@GetMapping("/venues")
+	public VenueCandidatesResponse venues(@Valid VenueSearchQuery query) {
+		return performanceService.findVenueCandidates(query.keyword(), query.toLang());
 	}
 
 	/**
