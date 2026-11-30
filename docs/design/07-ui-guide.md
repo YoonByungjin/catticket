@@ -325,6 +325,9 @@ Stitch のデザインシステムには `ROUND_TWELVE`（カードの角丸）�
 | reCAPTCHA（SC-09） | Google の部品（ADR 0011） | 見た目は変えない |
 
 - `mat-button-toggle` の選択中の色と高さは、テーマで1回だけ指定する: `mat.button-toggle-overrides` の `height: 48px`、`selected-state-background-color: var(--mat-sys-primary-container)`、`selected-state-text-color: var(--mat-sys-primary)`（トークンの名前は実装のときに公式の一覧で確かめる）。M3 の役割を参照するので、ダーク表示でも自動で 2.1.3 の色になる。
+- **初期のバンドルの大きさの基準**（この表の部品を使うことによる増加。Issue #40・Issue #49）: 初期のバンドルの警告の基準は **650kB**（誤りの基準は 1MB のまま。`frontend/angular.json` の `budgets` の `initial`）。
+  - 経緯: Issue #40 で、`matTooltip` の追加（560.82kB）により 500kB → 600kB にした。
+  - 650kB にした理由: SC-03 を遅延読み込みにしても、初期のバンドルは 566.07kB から 633.55kB に増えた（2026-11-30 の測定）。最初から読み込む CM-01 ヘッダーの `mat-button-toggle` とスマホ表示のメニューの `mat-nav-list` が `@angular/forms` を読み込んでいる。esbuild はファイルの単位でチャンクを分けるので、SC-03 の `mat-select`・`mat-chip-listbox` が使う `@angular/forms`（+33.5kB）と CDK・core の一部（合わせて約 +31kB）は、遅延のチャンクではなく初期に読み込む共有のチャンクに入る。`@angular/forms` を除いても 600.05kB で 600kB を超えるため、読み込み方の変更では直せない（Issue #49 の決定 R-1）。
 
 ## 4. 共通部品・共通の表示の見た目
 
@@ -895,6 +898,9 @@ Stitch 디자인 시스템에는 `ROUND_TWELVE`(카드의 둥글기)를 지정�
 | reCAPTCHA(SC-09) | Google 부품(ADR 0011) | 겉모습은 바꾸지 않는다 |
 
 - `mat-button-toggle`의 선택된 색과 높이는 테마에서 한 번만 지정한다: `mat.button-toggle-overrides`의 `height: 48px`, `selected-state-background-color: var(--mat-sys-primary-container)`, `selected-state-text-color: var(--mat-sys-primary)`(토큰 이름은 구현 때 공식 목록으로 확인한다). M3 역할을 참조하므로 다크 표시에서도 자동으로 2.1.3의 색이 된다.
+- **첫 번들 크기 기준**(이 표의 부품을 써서 늘어나는 부분. Issue #40·Issue #49): 첫 번들 경고 기준은 **650kB**(오류 기준은 1MB 그대로. `frontend/angular.json`의 `budgets`의 `initial`).
+  - 경위: Issue #40에서 `matTooltip` 추가(560.82kB)로 500kB → 600kB로 했다.
+  - 650kB로 한 이유: SC-03을 지연 로딩으로 해도 첫 번들이 566.07kB에서 633.55kB로 늘었다(2026-11-30 측정). 처음부터 불러오는 CM-01 헤더의 `mat-button-toggle`과 스마트폰 메뉴의 `mat-nav-list`가 `@angular/forms`를 불러온다. esbuild는 파일 단위로 청크를 나누므로, SC-03의 `mat-select`·`mat-chip-listbox`가 쓰는 `@angular/forms`(+33.5kB)와 CDK·core의 일부(합계 약 +31kB)는 지연 청크가 아니라 처음 불러오는 공유 청크에 들어간다. `@angular/forms`를 빼도 600.05kB로 600kB를 넘으므로, 불러오는 방식을 바꿔서는 고칠 수 없다(Issue #49 결정 R-1).
 
 ## 4. 공통 부품·공통 표시의 겉모습
 
