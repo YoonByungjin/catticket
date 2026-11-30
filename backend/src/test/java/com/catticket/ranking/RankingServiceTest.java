@@ -140,6 +140,28 @@ class RankingServiceTest {
 	}
 
 	@Test
+	void hiddenThirdRankClosesGapSoDisplayedRanksAreOneToFour() {
+		// 決定 R-3: 提供元の 3 位が非表示で SQL に除かれ、1, 2, 4, 5 位だけが残る。表示は 1, 2, 3, 4（03 の 9.1）
+		when(rankingMapper.findLatestCompleted(any(), anyString(), any())).thenReturn(Optional.empty());
+		when(rankingMapper.findLatestCompleted(PeriodType.DAILY, "ALL", TODAY))
+			.thenReturn(Optional.of(new CollectionRow(11, DAY.start(), DAY.end())));
+		List<RankingEntryRow> rows = List.of(entry(1, "PF1"), entry(2, "PF2"), entry(4, "PF4"), entry(5, "PF5"));
+		when(rankingMapper.findTopVisible(11, 10)).thenReturn(rows);
+		List<PerformanceSummaryRow> summaryRows = rows.stream().map(RankingEntryRow::toSummaryRow).toList();
+		when(assembler.assemble(summaryRows, Lang.JA, TODAY, false))
+			.thenReturn(summaryRows.stream().map(RankingServiceTest::card).toList());
+
+		RankingResponse response = service.getRanking(PeriodType.DAILY, "ALL", Lang.JA);
+
+		assertThat(response.items()).extracting(RankingItem::rank).containsExactly(1, 2, 3, 4);
+		assertThat(response.items()).extracting(i -> i.performance().performanceId())
+			.containsExactly("PF1", "PF2", "PF4", "PF5");
+		// 詳細のバッジも同じ振り直しの順位（提供元 4 位 → 3 位）
+		assertThat(service.findRankingsOf("PF4", "AAAA", TODAY))
+			.containsExactly(new RankingBadge(PeriodType.DAILY, "ALL", 3, DAY));
+	}
+
+	@Test
 	void visibleTopAsksForTopTenOfLatestCompletedPeriod() {
 		when(rankingMapper.findLatestCompleted(PeriodType.WEEKLY, "ALL", TODAY))
 			.thenReturn(Optional.of(new CollectionRow(21, WEEK.start(), WEEK.end())));
