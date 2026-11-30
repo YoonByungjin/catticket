@@ -1,6 +1,6 @@
 # 06. クラス設計書
 
-- 状態: レビュー済み（工程4、Issue #20。ゲート4 の reviewer の判定は条件付き承認（2026-11-09）で、ゲート4 の reviewer の指摘のうち 06 に関わるもの（軽微・提案）を反映済み。人間の承認待ち）。Issue #23（PR #32、共通部品の実装）で人間が決めた D-1〜D-4（コメント 6760227708）を 3.2・3.3・3.6・4.1・4.7・4.8・11 に反映（2026-11-10）。PR #32 の reviewer の判定は条件付き承認で、06 への指摘（U-01・U-04・U-06・U-07 の更新、4.5・7.2・8.1・3.2 の追記）を反映済み（2026-11-10。人間の確認待ち）。Issue #23 の決定 E-2・E-3（コメント 6783513546）を 3.3・11 に反映（2026-11-11）。Issue #36 で駅・コインロッカーのファイルの確認の結果と人間の決定（2026-11-19、Issue #36 のコメント）を 4.9・5.2・5.4・8.1・9 の A-07・11 の U-03 に反映（2026-11-19）。同じ Issue の実装（コミット 061e657・9f8ea15）で分かったこと（引用符の中の改行、手での実行の起動の方法・devtools・`SecurityConfig`、`StepSummary` の JSON、`error_message` の整え方、`JobLock` のテスト用のメソッド、U-11）を 3.4・5.1・5.2・5.4・11 に反映（2026-11-19）、reviewer の確認待ち。Issue #48 で地図のキーを渡す API-07（ADR 0018、提案）を 2.1・3.1・4.1・6.2・8.1・8.2・10 に追加（2026-11-27）、人間の承認待ち
+- 状態: レビュー済み（工程4、Issue #20。ゲート4 の reviewer の判定は条件付き承認（2026-11-09）で、ゲート4 の reviewer の指摘のうち 06 に関わるもの（軽微・提案）を反映済み。人間の承認待ち）。Issue #23（PR #32、共通部品の実装）で人間が決めた D-1〜D-4（コメント 6760227708）を 3.2・3.3・3.6・4.1・4.7・4.8・11 に反映（2026-11-10）。PR #32 の reviewer の判定は条件付き承認で、06 への指摘（U-01・U-04・U-06・U-07 の更新、4.5・7.2・8.1・3.2 の追記）を反映済み（2026-11-10。人間の確認待ち）。Issue #23 の決定 E-2・E-3（コメント 6783513546）を 3.3・11 に反映（2026-11-11）。Issue #36 で駅・コインロッカーのファイルの確認の結果と人間の決定（2026-11-19、Issue #36 のコメント）を 4.9・5.2・5.4・8.1・9 の A-07・11 の U-03 に反映（2026-11-19）。同じ Issue の実装（コミット 061e657・9f8ea15）で分かったこと（引用符の中の改行、手での実行の起動の方法・devtools・`SecurityConfig`、`StepSummary` の JSON、`error_message` の整え方、`JobLock` のテスト用のメソッド、U-11）を 3.4・5.1・5.2・5.4・11 に反映（2026-11-19）、reviewer の確認待ち。Issue #48 で地図のキーを渡す API-07（ADR 0018、採用）を 2.1・3.1・4.1・6.2・8.1・8.2・10 に追加（2026-11-27）。Issue #48 の人間の決定（コメント 7212758962）の M-2（API-07 だけ Service を通さない例外。1.1・4.1）、M-6（実装に合わせる: `findVenueCandidates` の `LocalDate today`、`ESCAPE CHAR(92 USING utf8mb4)`、`PerformanceFilterFields`。3.3・3.6・4.1・4.8）、M-7（4-a〜4-c。3.3・4.1・4.2）を反映（2026-11-30）、reviewer の確認待ち
 - 担当: architect
 - 入力: `01-requirements.md`、`02-screens.md`、`03-api.md`（API 仕様の詳細）、`04-tables.md` と `backend/src/main/resources/db/migration/V1__create_schema.sql`、`05-batch.md`、ADR 0001〜0016。
 - 対象: バックエンド（`backend/`、Spring Boot）だけ。Angular のクラス設計は対象外（工程5で frontend-dev が `02`・`03`・`07` から作る）。
@@ -12,6 +12,7 @@
 ### 1.1 レイヤー
 
 - `Controller → Service → Mapper` の一方向だけ（`CLAUDE.md`）。Controller は入力チェック（Bean Validation）とレスポンス変換だけ。業務ロジック・トランザクションは Service。SQL は Mapper XML に書き、値は `#{}` だけ使う（`${}` は使わない）。
+- **例外（API-07 だけ）**: API-07（地図のキー。ADR 0018）は Controller が設定の値を DTO にして返し、Service を通さない。業務ロジック・DB・トランザクションがないため（人間の決定、Issue #48 の M-2）。この例外はほかの API に広げない（4.1）。
 - 機能をまたぐ呼び出しは **Service → 他機能の Service** だけ許す（他機能の Mapper を直接呼ばない）。依存の向きは 2.2 の図のとおりで、循環させない。
 - バッチ（`collect` など）も同じ。ジョブクラス → Service → Mapper。外部 API のクライアントは Service から呼ぶ（Mapper と同じ層の扱い）。
 - 依存性はコンストラクタ注入だけ（`@Autowired` のフィールド注入は使わない）。Bean は `final` フィールド + コンストラクタ 1 つ。
@@ -180,11 +181,12 @@ flowchart LR
 | `@Email` + `@Pattern("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")` + `@CodePointLength(max = 254)` | 標準 + 独自 | `FORMAT` / `LENGTH` | メールアドレス（03 の API-33） |
 | `@Min`・`@Max`・`@DecimalMin`・`@DecimalMax` | 標準 | `RANGE` | 数値・座標の範囲 |
 | `@Pattern(regexp = "true\|false")` | 標準 | `TYPE` | 真偽のクエリ（`includeEnded`）。文字列で受けて Service に渡す前に `Boolean` にする |
-| `@ValidPerformanceFilter` | 独自（クラスに付ける） | `DATE_ORDER`・`CONFLICT`・`INCOMPLETE`・`RANGE` | API-01・02 の組み合わせ（03 の 4.1・8.1）。`from` > `to` は `to` に `DATE_ORDER`。区・地図の範囲・会場の同時の指定は指定した項目ごとに `CONFLICT`。地図の範囲の4つの一部だけは `INCOMPLETE`。南西 > 北東は `RANGE` |
+| `@ValidPerformanceFilter` | 独自（クラスに付ける。`ValidPerformanceFilterValidator` は `ConstraintValidator<ValidPerformanceFilter, PerformanceFilterFields>`） | `DATE_ORDER`・`CONFLICT`・`INCOMPLETE`・`RANGE` | API-01・02 の組み合わせ（03 の 4.1・8.1）。`from` > `to` は `to` に `DATE_ORDER`。区・地図の範囲・会場の同時の指定は指定した項目ごとに `CONFLICT`（地図の範囲は `swLat` に付ける）。**地図の範囲は4つのうち1つでもあれば「指定した」とみなす**（一部だけのときは、ない項目の `INCOMPLETE` と、ほかの場所の条件もあれば `CONFLICT` の両方が入る。Issue #48 の M-7 の 4-a）。地図の範囲の4つの一部だけは `INCOMPLETE`。南西 > 北東は `RANGE`（4つそろっているときだけ） |
 
 - **判定の部品**（`common.validation`、Spring に依存しない。2.2 の「`common` は機能パッケージに依存しない」と「`account` は `auth` を呼ばない」を守るため `common` に置く）:
   - `PasswordPolicy`: `boolean matches(String password)`（03 の 4.6 のルール）。`@PasswordRule` の `PasswordRuleValidator`、`AuthLoginService`（4.5）、`AccountService`（4.6）、`AuthAdminService`（5.5）が使う。
   - `EmailRule`: `boolean isValid(String email)`（03 の API-33 の規則: 上の `@Email` + `@Pattern` + 254 文字以内と同じ判定）。Bean Validation のない場所（B-03 の `AuthAdminService`）で使う。
+  - `PerformanceFilterFields`（interface。Issue #48 の M-6 の 3-c）: `@ValidPerformanceFilter` が調べる項目 `LocalDate from()`・`LocalDate to()`・`List<String> district()`・`BigDecimal swLat()`・`swLng()`・`neLat()`・`neLng()`・`String venueId()`。`performance.dto.PerformanceFilterQuery` がこれを実装する（record の部品の名前と同じなので、実装のメソッドを書き足さない）。理由: 検査の部品は `common.validation` にあり、`common` は機能パッケージに依存しない（2.2）ため、`PerformanceFilterQuery` を直接参照しない。
 - **前後の空白・NFKC**: record のコンパクトコンストラクターで行う（Bean Validation より前に値が決まる）。例: `SignupRequest` は `email = Texts.stripToNull(email)`、`nickname = Nicknames.normalize(nickname)`（NFKC → strip → 空なら `null`）。パスワード・トークン・レビュー本文は変えない（03 の 7.1）。
 - **クエリの record**（`common.validation`）: `PageQuery(Integer page, Integer size)`（`@Min(0) @Max(10000)`、`@Min(1) @Max(100)`、`message = "RANGE"`。`null` は既定値 0・20 にするメソッド `page()`・`size()`）、`LangQuery(String lang)`（`@OneOf({"ko","ja"})`。record の部品の `lang()` は受け取った `String` のまま。`Lang` は `Lang toLang()` で返し、`null` は `KO`。Controller は `lang.toLang()` を Service に渡す。record の部品と同じ名前で型の違うメソッドは書けないため、名前を分ける。決定: Issue #23 の D-2）。繰り返しのクエリは `List<String>` で受け、コンパクトコンストラクターで重複を除く（`LinkedHashSet`）。
 - **クエリの record が 2 つ以上ある Controller のメソッドは、メソッドの検証が適用されるようにする**（決定: Issue #23 の D-4）。
@@ -274,9 +276,11 @@ flowchart LR
 | `Texts` | `common.text` | `stripToNull(String)`、`codePointLength(String)`、`hasControlChars(String, boolean allowNewlines)`、`truncateCodePoints(String, int)`、`truncateUtf8Bytes(String, int)` |
 | `Nicknames` | `common.text` | `normalize(String)`: NFKC → `strip()` → 空なら `null`（03 の 7.1） |
 | `Hashes` | `common.text` | `sha256Hex(String)`: UTF-8 のバイトの SHA-256 を小文字の16進 64 文字（翻訳の `source_hash`、トークンの `token_hash`。04） |
-| `Likes` | `common.db` | `contains(String)`: `\`・`%`・`_` を `\` でエスケープして `%…%` にする（SQL は `LIKE #{kw} ESCAPE '\\'`） |
+| `Likes` | `common.db` | `contains(String)`: `\`・`%`・`_` を `\` でエスケープして `%…%` にする（SQL は `LIKE #{kw} ESCAPE CHAR(92 USING utf8mb4)`。エスケープの文字は `\`（コード 92）のまま。Issue #48 の M-6 の 3-b） |
 | `DbErrors` | `common.db` | `isDuplicateKey(DataAccessException, String keyName)`、`isLockFailure(DataAccessException)`（1213・1205） |
 | `SharedSql.xml` | `mapper/common/` | `publicCondition`（03 の 1.6 の「公開中の公演」: 非表示でない・ソウル・…。04 の `performance_effective` の列で書く）、`summaryColumns`（`PerformanceSummaryRow` の列。内部の ID `pe.id` を含む） |
+
+- **LIKE の `ESCAPE` の書き方（Issue #48 の人間の決定 M-6 の 3-b、2026-11-27、Issue #48 コメント 7212758962）**: Mapper の XML では `ESCAPE CHAR(92 USING utf8mb4)` と書く（`'\\'` のような文字列の literal を書かない）。理由: `ESCAPE '\\'` は実装で実行のときに「Parameter index out of range」で失敗した。`CHAR(92 USING utf8mb4)` は `\` 1文字を返すので、エスケープの文字は `Likes.contains` と同じ `\` のまま。API-06（`findVenueCandidates`）で使い、第2段階の API-01（`search`・`count`）と API-50（`AdminMapper.search`・`count`）も同じ形にする。
 | `GeoDistance` | `common.geo` | `double meters(lat1, lng1, lat2, lng2)`（ハバーサイン、半径 6,371,000 m。03 の 7.2） |
 | `GeoBounds`（record） | `common.geo` | `around(BigDecimal lat, BigDecimal lng, int meters)`: SQL の前の絞り込み用の緯度経度の四角（600 m で取り、Java で 500 m を正確に判定する） |
 | `Genre`（enum） | `common.code` | ジャンル（値は 05 の 7 の確認で確定する。分かっているのは 05 の 3.4 の 9 個）。`code`（`AAAA` など）と KOPIS の名前（`genrenm`）。`fromKopisName(String)` は `Optional` |
@@ -303,11 +307,11 @@ flowchart LR
 | API-06 | `VenueCandidatesResponse venues(@Valid VenueSearchQuery query)` — `GET /venues` |
 | API-07 | `MapConfigResponse mapConfig()` — `GET /map-config`（ADR 0018） |
 
-- **API-07 は Service を通さない**: `PerformanceController` がコンストラクタで `CatticketProperties` を受け取り、`MapConfigResponse.of(properties.googleMaps().apiKey())` を返すだけ。設定の値を DTO に変えるだけで、業務ロジック・DB・トランザクションがないため（Controller の役割の「レスポンス変換」の範囲。Mapper も呼ばないので層の飛ばしにならない）。`googleMaps` がない（`null`）ときも `apiKey` は `null`。
+- **API-07 は Service を通さない**: `PerformanceController` がコンストラクタで `CatticketProperties` を受け取り、`MapConfigResponse.of(properties.googleMaps().apiKey())` を返すだけ。設定の値を DTO に変えるだけで、業務ロジック・DB・トランザクションがないため（Controller の役割の「レスポンス変換」の範囲。Mapper も呼ばないので層の飛ばしにならない）。`googleMaps` がない（`null`）ときも `apiKey` は `null`。**人間の決定（Issue #48 の M-2、2026-11-27、Issue #48 コメント 7212758962）で、この例外は API-07 だけに限る。ほかの API には広げない**（業務ロジック・DB・トランザクションのどれか1つでもある API は、必ず Service を通す。1.1）。
 - キーの値をログに出さない（7.1 の最後と同じ）。
 - テスト（`@WebMvcTest`。7.2）: ① キーを設定（テスト用の偽の値。例 `test-maps-key`）→ 200・`apiKey` がその値、② 空 `""`・空白だけ → 200・`"apiKey": null`、③ 未ログイン・CSRF のトークンなしで 200（GET・`permitAll`。3.4 の表の「GET の API」）。`CatticketProperties` はテストの中で組み立てて渡す（`@Import` または `@TestConfiguration`）。
 
-**DTO**（`performance.dto`）: `MapConfigResponse(String apiKey)`（`static MapConfigResponse of(String raw)`: `raw` を `strip()` し、`null`・空なら `apiKey = null`。03 の API-07）、`PerformanceFilterQuery`（`lang`, `from`, `to`, `List<String> district`, `swLat`, `swLng`, `neLat`, `neLng`, `venueId`, `List<String> genre`, `List<String> status`, `keyword`。`@ValidPerformanceFilter`。`district` の要素は `@OneOfEnum(SeoulDistrict.class)`（韓国語の名前で比べる）、`genre` の要素は `@OneOfEnum(Genre.class)`（3.3）。`toCondition(LocalDate today)` で下の `PerformanceCondition` にする）、`MarkersResponse(List<MarkerItem> markers)`、`MarkerItem(venueId, LocalizedText name, BigDecimal latitude, BigDecimal longitude, int performanceCount)`、`PerformanceDetailResponse`（03 の API-03 の項目。入れ子に `VenueDetail`, `BookingSiteItem`, `RankingBadge`, `Viewer`）、`VenueSearchQuery(keyword, lang)`、`VenueCandidatesResponse(List<VenueCandidate> items)`。
+**DTO**（`performance.dto`）: `MapConfigResponse(String apiKey)`（`static MapConfigResponse of(String raw)`: `raw` を `strip()` し、`null`・空なら `apiKey = null`。03 の API-07）、`PerformanceFilterQuery`（`lang`, `from`, `to`, `List<String> district`, `swLat`, `swLng`, `neLat`, `neLng`, `venueId`, `List<String> genre`, `List<String> status`, `keyword`。`@ValidPerformanceFilter`。`PerformanceFilterFields` を実装する（3.3）。`venueId` は `@Pattern(regexp = "^[A-Za-z0-9]+$", message = "FORMAT")` だけで、長さを確かめない（03 の API-01。Issue #48 の M-7 の 4-b）。`district` の要素は `@OneOfEnum(SeoulDistrict.class)`（韓国語の名前で比べる）、`genre` の要素は `@OneOfEnum(Genre.class)`（3.3）。`toCondition(LocalDate today)` で下の `PerformanceCondition` にする）、`MarkersResponse(List<MarkerItem> markers)`、`MarkerItem(venueId, LocalizedText name, BigDecimal latitude, BigDecimal longitude, int performanceCount)`、`PerformanceDetailResponse`（03 の API-03 の項目。入れ子に `VenueDetail`, `BookingSiteItem`, `RankingBadge`, `Viewer`）、`VenueSearchQuery(keyword, lang)`、`VenueCandidatesResponse(List<VenueCandidate> items)`。
 
 **`PerformanceService`**
 
@@ -316,7 +320,7 @@ flowchart LR
 | `PageResponse<PerformanceSummary> search(PerformanceFilterQuery, PageQuery)` | RO | `today` を求め → `count` → `search`（LIMIT/OFFSET）→ `PerformanceSummaryAssembler.assemble(rows, lang, today, true)` |
 | `MarkersResponse markers(PerformanceFilterQuery)` | RO | `findMarkers` → 会場名の翻訳 |
 | `PerformanceDetailResponse getDetail(String performanceId, Lang lang, SessionUser user)` | RO | `findVisibleDetail`（なければ 404 `PERFORMANCE_NOT_FOUND`）→ `findBookingSites` → `ReviewService.findRatingStats` → `RankingService.findRankingsOf(id, genre, today)` → `user` が一般なら `FavoriteService.isFavorite`・`ReviewService.findMine` → 翻訳（公演名・会場名・住所・出演者などの原文をまとめて1回）→ 組み立て |
-| `VenueCandidatesResponse findVenueCandidates(String keyword, Lang lang)` | RO | `findVenueCandidates` |
+| `VenueCandidatesResponse findVenueCandidates(String keyword, Lang lang)` | RO | `today` を求め → `findVenueCandidates(Likes.contains(keyword), lang, today)`（M-6 の 3-a） |
 | `List<PerformanceSummaryRow> findPublicByVenueIds(Collection<String> venueIds, LocalDate today)` | RO | API-05 用（`surrounding` から呼ぶ） |
 
 - `PerformanceCondition`（record、`performance.row`）: `today`, `from`, `to`, `districts`, 地図の範囲の4つ, `venueId`, `genres`, `statuses`, `keywordLike`（`Likes.contains` 済み、指定なしは `null`）, `lang`, `limit`, `offset`。
@@ -325,12 +329,12 @@ flowchart LR
 
 | メソッド | SQL の役割 |
 |---|---|
-| `List<PerformanceSummaryRow> search(PerformanceCondition)` | `performance_effective pe JOIN venue v`。`SharedSql.publicCondition` + 条件（`<if>`・`<foreach>`）。キーワードは `pe.title LIKE #{keywordLike} ESCAPE '\\'`、`lang = ja` のときだけ `LEFT JOIN translation t ON t.source_hash = SHA2(pe.title, 256)` して `OR t.translated_text LIKE …`。`ORDER BY pe.start_date, pe.kopis_performance_id LIMIT #{limit} OFFSET #{offset}` |
+| `List<PerformanceSummaryRow> search(PerformanceCondition)` | `performance_effective pe JOIN venue v`。`SharedSql.publicCondition` + 条件（`<if>`・`<foreach>`）。キーワードは `pe.title LIKE #{keywordLike} ESCAPE CHAR(92 USING utf8mb4)`（3.6）、`lang = ja` のときだけ `LEFT JOIN translation t ON t.source_hash = SHA2(pe.title, 256)` して `OR t.translated_text LIKE …`。`ORDER BY pe.start_date, pe.kopis_performance_id LIMIT #{limit} OFFSET #{offset}` |
 | `long count(PerformanceCondition)` | 上と同じ条件で `COUNT(*)` |
 | `List<MarkerRow> findMarkers(PerformanceCondition)` | 同じ条件 + 座標のある会場だけ。`GROUP BY v.id ORDER BY v.kopis_venue_id`、`COUNT(*)` |
 | `Optional<PerformanceDetailRow> findVisibleDetail(String kopisPerformanceId)` | `performance_effective` + 会場。非表示を除く（03 の API-03） |
 | `List<BookingSiteRow> findBookingSites(long performanceId, String source)` | `source` は `booking_sites` の修正の行があれば `ADMIN`、なければ `COLLECTED`（04 の DB-02。Service が `findVisibleDetail` の結果の「修正あり」で決める）。`ORDER BY sort_order` |
-| `List<VenueCandidateRow> findVenueCandidates(String keywordLike, Lang lang)` | 公開中の公演がある会場（`EXISTS` + `publicCondition`）。`ORDER BY v.name, v.kopis_venue_id LIMIT 20` |
+| `List<VenueCandidateRow> findVenueCandidates(String keywordLike, Lang lang, LocalDate today)` | 公開中の公演がある会場（`EXISTS` + `publicCondition`）。`ORDER BY v.name, v.kopis_venue_id LIMIT 20`。`today` は `publicCondition` の `#{today}` に使う（SQL で `CURRENT_DATE` を使わない。3.1。Issue #48 の M-6 の 3-a）。キーワードの `LIKE` は 3.6 の `ESCAPE CHAR(92 USING utf8mb4)` |
 | `List<PerformanceSummaryRow> findPublicByVenueIds(Collection<String> venueIds, LocalDate today)` | API-05 の会場の公演。並び順は API-01 と同じ |
 
 ### 4.2 周辺（`surrounding`）
@@ -346,7 +350,7 @@ flowchart LR
 
 **`SurroundingService`**（すべて RO）
 
-- `VenueSurroundingsResponse getVenueSurroundings(String venueId, Lang lang)`: `findVenue`（なければ 404 `VENUE_NOT_FOUND`）→ 座標がなければ `hasLocation = false`、`[]` → `GeoBounds.around(…, 600)` で `findStationsInBounds` → `GeoDistance` で 500 m 以内（丸める前の値で `<= 500`。03 の 4.5）→ `findLockersByStationIds` → 並べ替え（03 の 8.2）→ 駅名・位置の文章・住所の翻訳。
+- `VenueSurroundingsResponse getVenueSurroundings(String venueId, Lang lang)`: `findVenue`（なければ 404 `VENUE_NOT_FOUND`。会場があるかだけを見て、公演の公開・非表示の条件（`publicCondition` など）は使わない。03 の 1.6 の注・API-04。Issue #48 の M-7 の 4-c）→ 座標がなければ `hasLocation = false`、`[]` → `GeoBounds.around(…, 600)` で `findStationsInBounds` → `GeoDistance` で 500 m 以内（丸める前の値で `<= 500`。03 の 4.5）→ `findLockersByStationIds` → 並べ替え（03 の 8.2）→ 駅名・位置の文章・住所の翻訳。
 - `LocationSurroundingsResponse getAroundLocation(BigDecimal lat, BigDecimal lng, Lang lang)`: 駅・ロッカーは上と同じ。会場は `findPublicVenuesInBounds` → 500 m 以内 → `PerformanceService.findPublicByVenueIds` → `PerformanceSummaryAssembler.assemble(…, true)` → 会場ごとにまとめる。
 - 距離の計算・並べ替えは小さな部品 `NearbyFilter`（`surrounding` パッケージ、Spring に依存しない）に分け、単体テストで境目（499.9・500.0・500.1 m）を確かめる。
 
@@ -561,7 +565,7 @@ flowchart LR
 
 | メソッド | SQL の役割 |
 |---|---|
-| `List<AdminPerformanceListRow> search(AdminSearchCondition)`・`long count(…)` | `performance_effective` + 会場（1.6 の公開の条件を使わない）。キーワードは `pe.title LIKE #{kw} ESCAPE '\\' OR pe.kopis_performance_id COLLATE utf8mb4_0900_as_ci LIKE #{kw} ESCAPE '\\'`（A-03）。`hasOverride` は `EXISTS (SELECT 1 FROM performance_override …)`。`ORDER BY pe.start_date DESC, pe.kopis_performance_id`。`AdminPerformanceListRow`（record）: `String kopisPerformanceId`, `String title`, `String venueName`, `LocalDate startDate`, `LocalDate endDate`, `boolean isHidden`, `boolean hasOverride`（`title`・期間は修正を反映した値。Service が `AdminPerformanceItem`（03 の API-50 のレスポンス）に変える: `kopisPerformanceId` → `performanceId`、ほかは同じ名前、`status` は `PerformanceStatus.of(startDate, endDate, today)` で足す） |
+| `List<AdminPerformanceListRow> search(AdminSearchCondition)`・`long count(…)` | `performance_effective` + 会場（1.6 の公開の条件を使わない）。キーワードは `pe.title LIKE #{kw} ESCAPE CHAR(92 USING utf8mb4) OR pe.kopis_performance_id COLLATE utf8mb4_0900_as_ci LIKE #{kw} ESCAPE CHAR(92 USING utf8mb4)`（A-03。`ESCAPE` の書き方は 3.6）。`hasOverride` は `EXISTS (SELECT 1 FROM performance_override …)`。`ORDER BY pe.start_date DESC, pe.kopis_performance_id`。`AdminPerformanceListRow`（record）: `String kopisPerformanceId`, `String title`, `String venueName`, `LocalDate startDate`, `LocalDate endDate`, `boolean isHidden`, `boolean hasOverride`（`title`・期間は修正を反映した値。Service が `AdminPerformanceItem`（03 の API-50 のレスポンス）に変える: `kopisPerformanceId` → `performanceId`、ほかは同じ名前、`status` は `PerformanceStatus.of(startDate, endDate, today)` で足す） |
 | `Optional<AdminPerformanceRow> findPerformance(String kopisPerformanceId)` | `performance p JOIN venue v`。**自動収集の値だけ**（ビューを使わない。04 の 11.3）。ロックしない。`AdminPerformanceRow`: `long id`, `kopisPerformanceId`, `isHidden`, 修正できる 10 項目の自動収集の値（`title`, `startDate`, `endDate`, `genreCode`, `castText`, `ticketPrice`, `scheduleText`, `runtime`, `ageLimit`, `isOpenRun`。予約サイトは `findBookingSites`）、会場（`kopisVenueId`, `name`, `address`）、`posterUrl`, `hasAward`, `totalShowCount` |
 | `Optional<Long> findPerformanceId(String kopisPerformanceId)` | `SELECT id FROM performance WHERE kopis_performance_id = …`（API-55 の存在の確認。ロックしない） |
 | `Optional<Long> findPerformanceIdForUpdate(String kopisPerformanceId)` | `SELECT id FROM performance WHERE kopis_performance_id = #{kopisPerformanceId} FOR UPDATE`（ほかの表を結ばない。4.8 の「ロックと読み」） |
@@ -1108,7 +1112,7 @@ catticket:
 
 ### 06. 클래스 설계서
 
-- 상태: 리뷰 완료(공정 4, Issue #20. 관문 4의 reviewer 판정은 조건부 승인(2026-11-09)이며, 관문 4 reviewer의 지적 중 06에 관련된 것(경미·제안)을 반영함. 사람의 승인 대기). Issue #23(PR #32, 공통 부품 구현)에서 사람이 정한 D-1~D-4(코멘트 6760227708)를 3.2·3.3·3.6·4.1·4.7·4.8·11에 반영(2026-11-10). PR #32의 reviewer 판정은 조건부 승인이며, 06에 대한 지적(U-01·U-04·U-06·U-07 갱신, 4.5·7.2·8.1·3.2 추가 기술)을 반영함(2026-11-10. 사람의 확인 대기). Issue #23의 결정 E-2·E-3(코멘트 6783513546)을 3.3·11에 반영(2026-11-11). Issue #36에서 역·물품보관함 파일 확인 결과와 사람의 결정(2026-11-19, Issue #36 코멘트)을 4.9·5.2·5.4·8.1·9의 A-07·11의 U-03에 반영(2026-11-19). 같은 Issue의 구현(커밋 061e657·9f8ea15)에서 알게 된 것(따옴표 안의 줄바꿈, 수동 실행의 기동 방법·devtools·`SecurityConfig`, `StepSummary`의 JSON, `error_message` 다듬기, `JobLock` 테스트용 메서드, U-11)을 3.4·5.1·5.2·5.4·11에 반영(2026-11-19), reviewer 확인 대기. Issue #48에서 지도 키를 넘기는 API-07(ADR 0018, 제안)을 2.1·3.1·4.1·6.2·8.1·8.2·10에 추가(2026-11-27), 사람의 승인 대기
+- 상태: 리뷰 완료(공정 4, Issue #20. 관문 4의 reviewer 판정은 조건부 승인(2026-11-09)이며, 관문 4 reviewer의 지적 중 06에 관련된 것(경미·제안)을 반영함. 사람의 승인 대기). Issue #23(PR #32, 공통 부품 구현)에서 사람이 정한 D-1~D-4(코멘트 6760227708)를 3.2·3.3·3.6·4.1·4.7·4.8·11에 반영(2026-11-10). PR #32의 reviewer 판정은 조건부 승인이며, 06에 대한 지적(U-01·U-04·U-06·U-07 갱신, 4.5·7.2·8.1·3.2 추가 기술)을 반영함(2026-11-10. 사람의 확인 대기). Issue #23의 결정 E-2·E-3(코멘트 6783513546)을 3.3·11에 반영(2026-11-11). Issue #36에서 역·물품보관함 파일 확인 결과와 사람의 결정(2026-11-19, Issue #36 코멘트)을 4.9·5.2·5.4·8.1·9의 A-07·11의 U-03에 반영(2026-11-19). 같은 Issue의 구현(커밋 061e657·9f8ea15)에서 알게 된 것(따옴표 안의 줄바꿈, 수동 실행의 기동 방법·devtools·`SecurityConfig`, `StepSummary`의 JSON, `error_message` 다듬기, `JobLock` 테스트용 메서드, U-11)을 3.4·5.1·5.2·5.4·11에 반영(2026-11-19), reviewer 확인 대기. Issue #48에서 지도 키를 넘기는 API-07(ADR 0018, 채택)을 2.1·3.1·4.1·6.2·8.1·8.2·10에 추가(2026-11-27). Issue #48의 사람의 결정(코멘트 7212758962)의 M-2(API-07만 Service를 거치지 않는 예외. 1.1·4.1), M-6(구현에 맞춤: `findVenueCandidates`의 `LocalDate today`, `ESCAPE CHAR(92 USING utf8mb4)`, `PerformanceFilterFields`. 3.3·3.6·4.1·4.8), M-7(4-a~4-c. 3.3·4.1·4.2)을 반영(2026-11-30), reviewer 확인 대기
 - 담당: architect
 - 입력: `01-requirements.md`, `02-screens.md`, `03-api.md`(API 사양 상세), `04-tables.md`와 `backend/src/main/resources/db/migration/V1__create_schema.sql`, `05-batch.md`, ADR 0001~0016.
 - 대상: 백엔드(`backend/`, Spring Boot)만. Angular 클래스 설계는 대상 외(공정 5에서 frontend-dev가 `02`·`03`·`07`로 만든다).
@@ -1121,6 +1125,7 @@ catticket:
 **1.1 계층**
 
 - `Controller → Service → Mapper` 한 방향만(`CLAUDE.md`). Controller는 입력 검사(Bean Validation)와 응답 변환만. 업무 로직·트랜잭션은 Service. SQL은 Mapper XML에 쓰고 값은 `#{}`만 쓴다(`${}` 금지).
+- **예외(API-07만)**: API-07(지도 키. ADR 0018)은 Controller가 설정 값을 DTO로 만들어 돌려주고 Service를 거치지 않는다. 업무 로직·DB·트랜잭션이 없기 때문(사람의 결정, Issue #48의 M-2). 이 예외는 다른 API로 넓히지 않는다(4.1).
 - 기능을 넘는 호출은 **Service → 다른 기능의 Service**만 허용(다른 기능의 Mapper를 직접 부르지 않음). 의존 방향은 2.2의 그림대로이며 순환시키지 않는다.
 - 배치(`collect` 등)도 같다. 잡 클래스 → Service → Mapper. 외부 API 클라이언트는 Service에서 부른다(Mapper와 같은 계층 취급).
 - 의존성은 생성자 주입만(`@Autowired` 필드 주입 금지). Bean은 `final` 필드 + 생성자 1개.
@@ -1270,11 +1275,12 @@ catticket:
 | `@Email` + `@Pattern("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")` + `@CodePointLength(max = 254)` | 표준 + 자체 | `FORMAT` / `LENGTH` | 이메일 주소(03의 API-33) |
 | `@Min`·`@Max`·`@DecimalMin`·`@DecimalMax` | 표준 | `RANGE` | 수치·좌표 범위 |
 | `@Pattern(regexp = "true\|false")` | 표준 | `TYPE` | 진위 쿼리(`includeEnded`). 문자열로 받아 Service에 넘기기 전에 `Boolean`으로 바꾼다 |
-| `@ValidPerformanceFilter` | 자체(클래스에 붙임) | `DATE_ORDER`·`CONFLICT`·`INCOMPLETE`·`RANGE` | API-01·02 조합(03의 4.1·8.1). `from` > `to`는 `to`에 `DATE_ORDER`. 구·지도 범위·공연장 동시 지정은 지정한 항목마다 `CONFLICT`. 지도 범위 4개 중 일부만은 `INCOMPLETE`. 남서 > 북동은 `RANGE` |
+| `@ValidPerformanceFilter` | 자체(클래스에 붙임. `ValidPerformanceFilterValidator`는 `ConstraintValidator<ValidPerformanceFilter, PerformanceFilterFields>`) | `DATE_ORDER`·`CONFLICT`·`INCOMPLETE`·`RANGE` | API-01·02 조합(03의 4.1·8.1). `from` > `to`는 `to`에 `DATE_ORDER`. 구·지도 범위·공연장 동시 지정은 지정한 항목마다 `CONFLICT`(지도 범위는 `swLat`에 붙인다). **지도 범위는 4개 중 하나라도 있으면 "지정했다"고 본다**(일부만일 때는 없는 항목의 `INCOMPLETE`와, 다른 장소 조건도 있으면 `CONFLICT`가 둘 다 들어간다. Issue #48의 M-7의 4-a). 지도 범위 4개 중 일부만은 `INCOMPLETE`. 남서 > 북동은 `RANGE`(4개가 다 있을 때만) |
 
 - **판정 부품**(`common.validation`, Spring 비의존. 2.2의 "`common`은 기능 패키지에 의존하지 않는다"와 "`account`는 `auth`를 부르지 않는다"를 지키기 위해 `common`에 둔다):
   - `PasswordPolicy`: `boolean matches(String password)`(03의 4.6 규칙). `@PasswordRule`의 `PasswordRuleValidator`, `AuthLoginService`(4.5), `AccountService`(4.6), `AuthAdminService`(5.5)가 쓴다.
   - `EmailRule`: `boolean isValid(String email)`(03의 API-33 규칙: 위의 `@Email` + `@Pattern` + 254자 이내와 같은 판정). Bean Validation이 없는 곳(B-03의 `AuthAdminService`)에서 쓴다.
+  - `PerformanceFilterFields`(interface. Issue #48의 M-6의 3-c): `@ValidPerformanceFilter`가 검사하는 항목 `LocalDate from()`·`LocalDate to()`·`List<String> district()`·`BigDecimal swLat()`·`swLng()`·`neLat()`·`neLng()`·`String venueId()`. `performance.dto.PerformanceFilterQuery`가 이것을 구현한다(record 부품 이름과 같으므로 구현 메서드를 따로 쓰지 않는다). 이유: 검사 부품은 `common.validation`에 있고 `common`은 기능 패키지에 의존하지 않으므로(2.2) `PerformanceFilterQuery`를 직접 참조하지 않는다.
 - **앞뒤 공백·NFKC**: record의 compact 생성자에서 한다(Bean Validation보다 먼저 값이 정해진다). 예: `SignupRequest`는 `email = Texts.stripToNull(email)`, `nickname = Nicknames.normalize(nickname)`(NFKC → strip → 비면 `null`). 비밀번호·토큰·리뷰 본문은 바꾸지 않는다(03의 7.1).
 - **쿼리 record**(`common.validation`): `PageQuery(Integer page, Integer size)`(`@Min(0) @Max(10000)`, `@Min(1) @Max(100)`, `message = "RANGE"`. `null`은 기본값 0·20으로 하는 메서드 `page()`·`size()`), `LangQuery(String lang)`(`@OneOf({"ko","ja"})`. record 구성 요소의 `lang()`은 받은 `String` 그대로. `Lang`은 `Lang toLang()`으로 반환하고 `null`은 `KO`. Controller는 `lang.toLang()`을 Service에 넘긴다. record 구성 요소와 같은 이름에 타입이 다른 메서드는 쓸 수 없으므로 이름을 나눈다. 결정: Issue #23의 D-2). 반복 쿼리는 `List<String>`으로 받아 compact 생성자에서 중복 제거(`LinkedHashSet`).
 - **쿼리 record가 2개 이상인 Controller 메서드는 메서드 검증이 적용되게 한다**(결정: Issue #23의 D-4).
@@ -1364,9 +1370,11 @@ Cookie(8의 `application.yml`): 세션 유효 시간 30분, `http-only: true`, `
 | `Texts` | `common.text` | `stripToNull(String)`, `codePointLength(String)`, `hasControlChars(String, boolean allowNewlines)`, `truncateCodePoints(String, int)`, `truncateUtf8Bytes(String, int)` |
 | `Nicknames` | `common.text` | `normalize(String)`: NFKC → `strip()` → 비면 `null`(03의 7.1) |
 | `Hashes` | `common.text` | `sha256Hex(String)`: UTF-8 바이트의 SHA-256을 소문자 16진 64자(번역 `source_hash`, 토큰 `token_hash`. 04) |
-| `Likes` | `common.db` | `contains(String)`: `\`·`%`·`_`를 `\`로 이스케이프해 `%…%`로(SQL은 `LIKE #{kw} ESCAPE '\\'`) |
+| `Likes` | `common.db` | `contains(String)`: `\`·`%`·`_`를 `\`로 이스케이프해 `%…%`로(SQL은 `LIKE #{kw} ESCAPE CHAR(92 USING utf8mb4)`. 이스케이프 문자는 `\`(코드 92) 그대로. Issue #48의 M-6의 3-b) |
 | `DbErrors` | `common.db` | `isDuplicateKey(DataAccessException, String keyName)`, `isLockFailure(DataAccessException)`(1213·1205) |
 | `SharedSql.xml` | `mapper/common/` | `publicCondition`(03의 1.6 "공개 중인 공연": 숨김 아님·서울·…. 04의 `performance_effective` 열로 씀), `summaryColumns`(`PerformanceSummaryRow` 열. 내부 ID `pe.id`를 포함) |
+
+- **LIKE `ESCAPE` 쓰는 법(Issue #48의 사람의 결정 M-6의 3-b, 2026-11-27, Issue #48 코멘트 7212758962)**: Mapper XML에서는 `ESCAPE CHAR(92 USING utf8mb4)`로 쓴다(`'\\'` 같은 문자열 literal을 쓰지 않는다). 이유: `ESCAPE '\\'`는 구현에서 실행 때 "Parameter index out of range"로 실패했다. `CHAR(92 USING utf8mb4)`는 `\` 한 글자를 돌려주므로 이스케이프 문자는 `Likes.contains`와 같은 `\` 그대로. API-06(`findVenueCandidates`)에서 쓰고, 2단계의 API-01(`search`·`count`)과 API-50(`AdminMapper.search`·`count`)도 같은 형태로 한다.
 | `GeoDistance` | `common.geo` | `double meters(lat1, lng1, lat2, lng2)`(하버사인, 반지름 6,371,000 m. 03의 7.2) |
 | `GeoBounds`(record) | `common.geo` | `around(BigDecimal lat, BigDecimal lng, int meters)`: SQL 사전 필터용 위경도 사각형(600 m로 잡고 Java에서 500 m를 정확히 판정) |
 | `Genre`(enum) | `common.code` | 장르(값은 05의 7 확인으로 확정. 알려진 것은 05의 3.4의 9개). `code`(`AAAA` 등)와 KOPIS 이름(`genrenm`). `fromKopisName(String)`은 `Optional` |
@@ -1393,11 +1401,11 @@ Cookie(8의 `application.yml`): 세션 유효 시간 30분, `http-only: true`, `
 | API-06 | `VenueCandidatesResponse venues(@Valid VenueSearchQuery query)` — `GET /venues` |
 | API-07 | `MapConfigResponse mapConfig()` — `GET /map-config`(ADR 0018) |
 
-- **API-07은 Service를 거치지 않는다**: `PerformanceController`가 생성자로 `CatticketProperties`를 받고 `MapConfigResponse.of(properties.googleMaps().apiKey())`를 돌려줄 뿐이다. 설정 값을 DTO로 바꿀 뿐이고 업무 로직·DB·트랜잭션이 없기 때문(Controller 역할의 "응답 변환" 범위. Mapper도 호출하지 않으므로 계층 건너뛰기가 아니다). `googleMaps`가 없을(`null`) 때도 `apiKey`는 `null`.
+- **API-07은 Service를 거치지 않는다**: `PerformanceController`가 생성자로 `CatticketProperties`를 받고 `MapConfigResponse.of(properties.googleMaps().apiKey())`를 돌려줄 뿐이다. 설정 값을 DTO로 바꿀 뿐이고 업무 로직·DB·트랜잭션이 없기 때문(Controller 역할의 "응답 변환" 범위. Mapper도 호출하지 않으므로 계층 건너뛰기가 아니다). `googleMaps`가 없을(`null`) 때도 `apiKey`는 `null`. **사람의 결정(Issue #48의 M-2, 2026-11-27, Issue #48 코멘트 7212758962)으로 이 예외는 API-07에만 한정한다. 다른 API로 넓히지 않는다**(업무 로직·DB·트랜잭션 중 하나라도 있는 API는 반드시 Service를 거친다. 1.1).
 - 키 값을 로그에 내지 않는다(7.1의 마지막과 같다).
 - 테스트(`@WebMvcTest`. 7.2): ① 키를 설정(테스트용 가짜 값. 예 `test-maps-key`) → 200·`apiKey`가 그 값, ② 빈 값 `""`·공백뿐 → 200·`"apiKey": null`, ③ 미로그인·CSRF 토큰 없이 200(GET·`permitAll`. 3.4 표의 "GET API"). `CatticketProperties`는 테스트 안에서 만들어 넘긴다(`@Import` 또는 `@TestConfiguration`).
 
-DTO(`performance.dto`): `MapConfigResponse(String apiKey)`(`static MapConfigResponse of(String raw)`: `raw`를 `strip()`하고 `null`·빈 값이면 `apiKey = null`. 03의 API-07), `PerformanceFilterQuery`(`lang`, `from`, `to`, `List<String> district`, `swLat`, `swLng`, `neLat`, `neLng`, `venueId`, `List<String> genre`, `List<String> status`, `keyword`. `@ValidPerformanceFilter`. `district`의 요소는 `@OneOfEnum(SeoulDistrict.class)`(한국어 이름으로 비교), `genre`의 요소는 `@OneOfEnum(Genre.class)`(3.3). `toCondition(LocalDate today)`로 아래 `PerformanceCondition`으로 만든다), `MarkersResponse(List<MarkerItem> markers)`, `MarkerItem(venueId, LocalizedText name, BigDecimal latitude, BigDecimal longitude, int performanceCount)`, `PerformanceDetailResponse`(03의 API-03 항목. 중첩 `VenueDetail`, `BookingSiteItem`, `RankingBadge`, `Viewer`), `VenueSearchQuery(keyword, lang)`, `VenueCandidatesResponse(List<VenueCandidate> items)`.
+DTO(`performance.dto`): `MapConfigResponse(String apiKey)`(`static MapConfigResponse of(String raw)`: `raw`를 `strip()`하고 `null`·빈 값이면 `apiKey = null`. 03의 API-07), `PerformanceFilterQuery`(`lang`, `from`, `to`, `List<String> district`, `swLat`, `swLng`, `neLat`, `neLng`, `venueId`, `List<String> genre`, `List<String> status`, `keyword`. `@ValidPerformanceFilter`. `PerformanceFilterFields`를 구현한다(3.3). `venueId`는 `@Pattern(regexp = "^[A-Za-z0-9]+$", message = "FORMAT")`만이고 길이는 확인하지 않는다(03의 API-01. Issue #48의 M-7의 4-b). `district`의 요소는 `@OneOfEnum(SeoulDistrict.class)`(한국어 이름으로 비교), `genre`의 요소는 `@OneOfEnum(Genre.class)`(3.3). `toCondition(LocalDate today)`로 아래 `PerformanceCondition`으로 만든다), `MarkersResponse(List<MarkerItem> markers)`, `MarkerItem(venueId, LocalizedText name, BigDecimal latitude, BigDecimal longitude, int performanceCount)`, `PerformanceDetailResponse`(03의 API-03 항목. 중첩 `VenueDetail`, `BookingSiteItem`, `RankingBadge`, `Viewer`), `VenueSearchQuery(keyword, lang)`, `VenueCandidatesResponse(List<VenueCandidate> items)`.
 
 `PerformanceService`
 
@@ -1406,7 +1414,7 @@ DTO(`performance.dto`): `MapConfigResponse(String apiKey)`(`static MapConfigResp
 | `PageResponse<PerformanceSummary> search(PerformanceFilterQuery, PageQuery)` | RO | `today`를 구하고 → `count` → `search`(LIMIT/OFFSET) → `PerformanceSummaryAssembler.assemble(rows, lang, today, true)` |
 | `MarkersResponse markers(PerformanceFilterQuery)` | RO | `findMarkers` → 공연장명 번역 |
 | `PerformanceDetailResponse getDetail(String performanceId, Lang lang, SessionUser user)` | RO | `findVisibleDetail`(없으면 404 `PERFORMANCE_NOT_FOUND`) → `findBookingSites` → `ReviewService.findRatingStats` → `RankingService.findRankingsOf(id, genre, today)` → `user`가 일반이면 `FavoriteService.isFavorite`·`ReviewService.findMine` → 번역(공연명·공연장명·주소·출연자 등의 원문을 모아 1번) → 조립 |
-| `VenueCandidatesResponse findVenueCandidates(String keyword, Lang lang)` | RO | `findVenueCandidates` |
+| `VenueCandidatesResponse findVenueCandidates(String keyword, Lang lang)` | RO | `today`를 구하고 → `findVenueCandidates(Likes.contains(keyword), lang, today)`(M-6의 3-a) |
 | `List<PerformanceSummaryRow> findPublicByVenueIds(Collection<String> venueIds, LocalDate today)` | RO | API-05용(`surrounding`에서 호출) |
 
 - `PerformanceCondition`(record, `performance.row`): `today`, `from`, `to`, `districts`, 지도 범위 4개, `venueId`, `genres`, `statuses`, `keywordLike`(`Likes.contains` 적용 완료, 지정 없음은 `null`), `lang`, `limit`, `offset`.
@@ -1415,12 +1423,12 @@ DTO(`performance.dto`): `MapConfigResponse(String apiKey)`(`static MapConfigResp
 
 | 메서드 | SQL 역할 |
 |---|---|
-| `List<PerformanceSummaryRow> search(PerformanceCondition)` | `performance_effective pe JOIN venue v`. `SharedSql.publicCondition` + 조건(`<if>`·`<foreach>`). 키워드는 `pe.title LIKE #{keywordLike} ESCAPE '\\'`, `lang = ja`일 때만 `LEFT JOIN translation t ON t.source_hash = SHA2(pe.title, 256)` 하고 `OR t.translated_text LIKE …`. `ORDER BY pe.start_date, pe.kopis_performance_id LIMIT #{limit} OFFSET #{offset}` |
+| `List<PerformanceSummaryRow> search(PerformanceCondition)` | `performance_effective pe JOIN venue v`. `SharedSql.publicCondition` + 조건(`<if>`·`<foreach>`). 키워드는 `pe.title LIKE #{keywordLike} ESCAPE CHAR(92 USING utf8mb4)`(3.6), `lang = ja`일 때만 `LEFT JOIN translation t ON t.source_hash = SHA2(pe.title, 256)` 하고 `OR t.translated_text LIKE …`. `ORDER BY pe.start_date, pe.kopis_performance_id LIMIT #{limit} OFFSET #{offset}` |
 | `long count(PerformanceCondition)` | 위와 같은 조건으로 `COUNT(*)` |
 | `List<MarkerRow> findMarkers(PerformanceCondition)` | 같은 조건 + 좌표가 있는 공연장만. `GROUP BY v.id ORDER BY v.kopis_venue_id`, `COUNT(*)` |
 | `Optional<PerformanceDetailRow> findVisibleDetail(String kopisPerformanceId)` | `performance_effective` + 공연장. 숨김 제외(03의 API-03) |
 | `List<BookingSiteRow> findBookingSites(long performanceId, String source)` | `source`는 `booking_sites` 수정 행이 있으면 `ADMIN`, 없으면 `COLLECTED`(04의 DB-02. Service가 `findVisibleDetail` 결과의 "수정 있음"으로 정한다). `ORDER BY sort_order` |
-| `List<VenueCandidateRow> findVenueCandidates(String keywordLike, Lang lang)` | 공개 중인 공연이 있는 공연장(`EXISTS` + `publicCondition`). `ORDER BY v.name, v.kopis_venue_id LIMIT 20` |
+| `List<VenueCandidateRow> findVenueCandidates(String keywordLike, Lang lang, LocalDate today)` | 공개 중인 공연이 있는 공연장(`EXISTS` + `publicCondition`). `ORDER BY v.name, v.kopis_venue_id LIMIT 20`. `today`는 `publicCondition`의 `#{today}`에 쓴다(SQL에서 `CURRENT_DATE`를 쓰지 않는다. 3.1. Issue #48의 M-6의 3-a). 키워드 `LIKE`는 3.6의 `ESCAPE CHAR(92 USING utf8mb4)` |
 | `List<PerformanceSummaryRow> findPublicByVenueIds(Collection<String> venueIds, LocalDate today)` | API-05의 공연장 공연. 정렬은 API-01과 같음 |
 
 **4.2 주변(`surrounding`)**
@@ -1436,7 +1444,7 @@ DTO(`surrounding.dto`): `VenueSurroundingsResponse(VenueInfo venue, boolean hasL
 
 `SurroundingService`(모두 RO)
 
-- `VenueSurroundingsResponse getVenueSurroundings(String venueId, Lang lang)`: `findVenue`(없으면 404 `VENUE_NOT_FOUND`) → 좌표가 없으면 `hasLocation = false`, `[]` → `GeoBounds.around(…, 600)`로 `findStationsInBounds` → `GeoDistance`로 500 m 이내(반올림 전 값으로 `<= 500`. 03의 4.5) → `findLockersByStationIds` → 정렬(03의 8.2) → 역명·위치 문장·주소 번역.
+- `VenueSurroundingsResponse getVenueSurroundings(String venueId, Lang lang)`: `findVenue`(없으면 404 `VENUE_NOT_FOUND`. 공연장이 있는지만 보고, 공연의 공개·숨김 조건(`publicCondition` 등)은 쓰지 않는다. 03의 1.6의 주·API-04. Issue #48의 M-7의 4-c) → 좌표가 없으면 `hasLocation = false`, `[]` → `GeoBounds.around(…, 600)`로 `findStationsInBounds` → `GeoDistance`로 500 m 이내(반올림 전 값으로 `<= 500`. 03의 4.5) → `findLockersByStationIds` → 정렬(03의 8.2) → 역명·위치 문장·주소 번역.
 - `LocationSurroundingsResponse getAroundLocation(BigDecimal lat, BigDecimal lng, Lang lang)`: 역·물품보관함은 위와 같음. 공연장은 `findPublicVenuesInBounds` → 500 m 이내 → `PerformanceService.findPublicByVenueIds` → `PerformanceSummaryAssembler.assemble(…, true)` → 공연장별로 묶는다.
 - 거리 계산·정렬은 작은 부품 `NearbyFilter`(`surrounding` 패키지, Spring 비의존)로 나누고 단위 테스트로 경계(499.9·500.0·500.1 m)를 확인한다.
 
@@ -1651,7 +1659,7 @@ Service
 
 | 메서드 | SQL 역할 |
 |---|---|
-| `List<AdminPerformanceListRow> search(AdminSearchCondition)`·`long count(…)` | `performance_effective` + 공연장(1.6의 공개 조건을 쓰지 않음). 키워드는 `pe.title LIKE #{kw} ESCAPE '\\' OR pe.kopis_performance_id COLLATE utf8mb4_0900_as_ci LIKE #{kw} ESCAPE '\\'`(A-03). `hasOverride`는 `EXISTS (SELECT 1 FROM performance_override …)`. `ORDER BY pe.start_date DESC, pe.kopis_performance_id`. `AdminPerformanceListRow`(record): `String kopisPerformanceId`, `String title`, `String venueName`, `LocalDate startDate`, `LocalDate endDate`, `boolean isHidden`, `boolean hasOverride`(`title`·기간은 수정을 반영한 값. Service가 `AdminPerformanceItem`(03의 API-50 응답)으로 바꾼다: `kopisPerformanceId` → `performanceId`, 나머지는 같은 이름, `status`는 `PerformanceStatus.of(startDate, endDate, today)`로 추가) |
+| `List<AdminPerformanceListRow> search(AdminSearchCondition)`·`long count(…)` | `performance_effective` + 공연장(1.6의 공개 조건을 쓰지 않음). 키워드는 `pe.title LIKE #{kw} ESCAPE CHAR(92 USING utf8mb4) OR pe.kopis_performance_id COLLATE utf8mb4_0900_as_ci LIKE #{kw} ESCAPE CHAR(92 USING utf8mb4)`(`ESCAPE` 쓰는 법은 3.6)(A-03). `hasOverride`는 `EXISTS (SELECT 1 FROM performance_override …)`. `ORDER BY pe.start_date DESC, pe.kopis_performance_id`. `AdminPerformanceListRow`(record): `String kopisPerformanceId`, `String title`, `String venueName`, `LocalDate startDate`, `LocalDate endDate`, `boolean isHidden`, `boolean hasOverride`(`title`·기간은 수정을 반영한 값. Service가 `AdminPerformanceItem`(03의 API-50 응답)으로 바꾼다: `kopisPerformanceId` → `performanceId`, 나머지는 같은 이름, `status`는 `PerformanceStatus.of(startDate, endDate, today)`로 추가) |
 | `Optional<AdminPerformanceRow> findPerformance(String kopisPerformanceId)` | `performance p JOIN venue v`. **자동 수집 값만**(뷰를 쓰지 않는다. 04의 11.3). 잠그지 않는다. `AdminPerformanceRow`: `long id`, `kopisPerformanceId`, `isHidden`, 수정할 수 있는 10개 항목의 자동 수집 값(`title`, `startDate`, `endDate`, `genreCode`, `castText`, `ticketPrice`, `scheduleText`, `runtime`, `ageLimit`, `isOpenRun`. 예매처는 `findBookingSites`), 공연장(`kopisVenueId`, `name`, `address`), `posterUrl`, `hasAward`, `totalShowCount` |
 | `Optional<Long> findPerformanceId(String kopisPerformanceId)` | `SELECT id FROM performance WHERE kopis_performance_id = …`(API-55의 존재 확인. 잠그지 않는다) |
 | `Optional<Long> findPerformanceIdForUpdate(String kopisPerformanceId)` | `SELECT id FROM performance WHERE kopis_performance_id = #{kopisPerformanceId} FOR UPDATE`(다른 표를 조인하지 않는다. 4.8의 "잠금과 읽기") |
