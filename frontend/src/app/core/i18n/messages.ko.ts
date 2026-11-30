@@ -52,7 +52,7 @@ export const ko = {
   'genre.CCCA': '서양음악(클래식)',
   'genre.CCCC': '한국음악(국악)',
   'genre.CCCD': '대중음악',
-  'genre.BBBC': '무용',
+  'genre.BBBC': '무용(서양/한국무용)',
   'genre.BBBE': '대중무용',
   'genre.EEEA': '복합',
   'genre.EEEB': '서커스/마술',
