@@ -1,6 +1,6 @@
 # 03. API 設計書
 
-- 状態: 基本設計: 承認（2026-11-06、Issue #15 コメント 6678921752）。詳細設計: レビュー済み（工程4、Issue #20。ゲート4 の reviewer の判定は条件付き承認（2026-11-09）で、指摘を反映済み。人間の承認待ち）。詳細は 7.（共通）・8.（API ごと）・9.（Issue #20 で決めること）に書いた。Issue #38 で上演回数を外した（2026-11-20、R-69）、reviewer の確認待ち。PR #46 の reviewer の軽微2（コメント 7123152330）で、6. の対応表の F-31 のバッチを `B-01（S3、S4）` にした（2026-11-24）。Issue #38 の KOPIS の呼び出しの方針の改訂（05 の 3.5）で、5. のバッチの実行の記録に「収集の基準日」を足した（2026-11-25。API は変わらない）。Issue #48: 地図のキーを画面に渡す API-07 を追加（2026-11-27。ADR 0018 は採用）。Issue #48 の人間の決定（コメント 7212758962）の M-7（4-a 地図の範囲の一部だけも「指定した」、4-b `venueId` は英数字だけで長さを見ない、4-c API-04 は会場があるかだけ）を 1.6・8.1・8.2 に反映（2026-11-30）、reviewer の確認待ち
+- 状態: 基本設計: 承認（2026-11-06、Issue #15 コメント 6678921752）。詳細設計: レビュー済み（工程4、Issue #20。ゲート4 の reviewer の判定は条件付き承認（2026-11-09）で、指摘を反映済み。人間の承認待ち）。詳細は 7.（共通）・8.（API ごと）・9.（Issue #20 で決めること）に書いた。Issue #38 で上演回数を外した（2026-11-20、R-69）、reviewer の確認待ち。PR #46 の reviewer の軽微2（コメント 7123152330）で、6. の対応表の F-31 のバッチを `B-01（S3、S4）` にした（2026-11-24）。Issue #38 の KOPIS の呼び出しの方針の改訂（05 の 3.5）で、5. のバッチの実行の記録に「収集の基準日」を足した（2026-11-25。API は変わらない）。Issue #48: 地図のキーを画面に渡す API-07 を追加（2026-11-27。ADR 0018 は採用）。Issue #48 の人間の決定（コメント 7212758962）の M-7（4-a 地図の範囲の一部だけも「指定した」、4-b `venueId` は英数字だけで長さを見ない、4-c API-04 は会場があるかだけ）を 1.6・8.1・8.2 に反映（2026-11-30）。Issue #48 の人間の決定 M-8（コメント 7272331949）で、8.2 の `StationItem`（API-04・05）に `latitude`・`longitude`（NULL 不可。04 の `station` の座標）と例を足した（2026-11-30）、reviewer の確認待ち
 - 担当: architect
 - 最終更新: 2026-11-30
 - 前提: [01. 要件定義書](01-requirements.md)（R-62〜R-66 を反映）、[02. 画面設計書](02-screens.md)、ADR 0006〜0016
@@ -756,11 +756,20 @@
 | StationItem | `name` | LocalizedText | 不可 | 駅名（7.2 の駅名の決まり） |
 | | `line` | integer | 不可 | 路線（1〜8。表示の文言は画面の辞書。ADR 0007 決定3） |
 | | `distanceMeters` | integer | 不可 | 距離（7.2） |
+| | `latitude` | number | 不可 | 駅の緯度（地図の駅の印。Issue #48 の M-8）。DB の `station.latitude`（DECIMAL(9,6)、NULL 不可。04 の 11.2.5）をそのまま返す |
+| | `longitude` | number | 不可 | 駅の経度（同上。`station.longitude`） |
 | LockerItem | `stationName` | LocalizedText | 不可 | 属する駅の駅名 |
 | | `line` | integer | 不可 | 路線（1〜8） |
 | | `location` | LocalizedText | 不可 | 位置の文章（F-06 ③。例: `1번 출입구 주변`） |
 | | `distanceMeters` | integer | 不可 | 属する駅の座標での距離（F-06 ②） |
 
+- `StationItem` の例（`lang=ko`。値は形を示すための例）:
+
+```json
+{ "name": { "value": "혜화", "original": "혜화", "translated": false }, "line": 4, "distanceMeters": 320, "latitude": 37.582336, "longitude": 127.001844 }
+```
+
+- 駅の座標は DB で NULL にならないので、`stations` のどの要素にも `latitude`・`longitude` がある（`null` を返さない）。会場の座標がない（`hasLocation = false`）ときは `stations` が `[]` なので、駅の印は出ない。
 - 駅の並び順: 距離（丸める前）の近い順 → 駅名（原文）→ 路線。コインロッカー: 距離の近い順 → 駅名（原文）→ 路線 → 位置の文章（原文）。件数に上限を置かない（500m 以内なので少ない）。
 
 #### API-04 GET `/api/venues/{venueId}/surroundings`（会場の周辺）
@@ -1442,7 +1451,7 @@
 
 ### 03. API 설계서
 
-- 상태: 기본설계: 승인(2026-11-06, Issue #15 코멘트 6678921752). 상세설계: 리뷰 완료(공정 4, Issue #20. 관문 4의 reviewer 판정은 조건부 승인(2026-11-09)이며, 지적을 반영함. 사람의 승인 대기). 상세는 7.(공통)·8.(API별)·9.(Issue #20에서 정할 것)에 썼다. Issue #38에서 상연 횟수를 뺐다(2026-11-20, R-69), reviewer 확인 대기. PR #46의 reviewer 경미 2(코멘트 7123152330)로 6. 대응표의 F-31 배치를 `B-01(S3, S4)`로 했다(2026-11-24). Issue #38의 KOPIS 호출 방침 개정(05의 3.5)으로 5.의 배치 실행 기록에 "수집 기준일"을 더했다(2026-11-25. API는 바뀌지 않음). Issue #48: 지도 키를 화면에 넘기는 API-07을 추가(2026-11-27. ADR 0018은 채택). Issue #48의 사람의 결정(코멘트 7212758962)의 M-7(4-a 지도 범위 일부만이어도 "지정함", 4-b `venueId`는 영숫자만이고 길이를 보지 않음, 4-c API-04는 공연장이 있는지만)을 1.6·8.1·8.2에 반영(2026-11-30), reviewer 확인 대기
+- 상태: 기본설계: 승인(2026-11-06, Issue #15 코멘트 6678921752). 상세설계: 리뷰 완료(공정 4, Issue #20. 관문 4의 reviewer 판정은 조건부 승인(2026-11-09)이며, 지적을 반영함. 사람의 승인 대기). 상세는 7.(공통)·8.(API별)·9.(Issue #20에서 정할 것)에 썼다. Issue #38에서 상연 횟수를 뺐다(2026-11-20, R-69), reviewer 확인 대기. PR #46의 reviewer 경미 2(코멘트 7123152330)로 6. 대응표의 F-31 배치를 `B-01(S3, S4)`로 했다(2026-11-24). Issue #38의 KOPIS 호출 방침 개정(05의 3.5)으로 5.의 배치 실행 기록에 "수집 기준일"을 더했다(2026-11-25. API는 바뀌지 않음). Issue #48: 지도 키를 화면에 넘기는 API-07을 추가(2026-11-27. ADR 0018은 채택). Issue #48의 사람의 결정(코멘트 7212758962)의 M-7(4-a 지도 범위 일부만이어도 "지정함", 4-b `venueId`는 영숫자만이고 길이를 보지 않음, 4-c API-04는 공연장이 있는지만)을 1.6·8.1·8.2에 반영(2026-11-30). Issue #48의 사람의 결정 M-8(코멘트 7272331949)로 8.2의 `StationItem`(API-04·05)에 `latitude`·`longitude`(NULL 불가. 04의 `station` 좌표)와 예를 더했다(2026-11-30), reviewer 확인 대기
 - 담당: architect
 - 최종 갱신: 2026-11-30
 - 전제: [01. 요건정의서](01-requirements.md)(R-62~R-66 반영), [02. 화면 설계서](02-screens.md), ADR 0006~0016
@@ -2198,11 +2207,20 @@
 | StationItem | `name` | LocalizedText | 불가 | 역명(7.2의 역명 규칙) |
 | | `line` | integer | 불가 | 노선(1~8. 표시 문구는 화면 사전. ADR 0007 결정 3) |
 | | `distanceMeters` | integer | 불가 | 거리(7.2) |
+| | `latitude` | number | 불가 | 역의 위도(지도의 역 마커. Issue #48의 M-8). DB의 `station.latitude`(DECIMAL(9,6), NULL 불가. 04의 11.2.5)를 그대로 반환 |
+| | `longitude` | number | 불가 | 역의 경도(위와 같음. `station.longitude`) |
 | LockerItem | `stationName` | LocalizedText | 불가 | 속한 역의 역명 |
 | | `line` | integer | 불가 | 노선(1~8) |
 | | `location` | LocalizedText | 불가 | 위치 설명(F-06 ③. 예: `1번 출입구 주변`) |
 | | `distanceMeters` | integer | 불가 | 속한 역의 좌표로 잰 거리(F-06 ②) |
 
+- `StationItem`의 예(`lang=ko`. 값은 형태를 보이기 위한 예):
+
+```json
+{ "name": { "value": "혜화", "original": "혜화", "translated": false }, "line": 4, "distanceMeters": 320, "latitude": 37.582336, "longitude": 127.001844 }
+```
+
+- 역 좌표는 DB에서 NULL이 되지 않으므로 `stations`의 모든 요소에 `latitude`·`longitude`가 있다(`null`을 반환하지 않는다). 공연장 좌표가 없을 때(`hasLocation = false`)는 `stations`가 `[]`이므로 역 마커는 나오지 않는다.
 - 역 정렬: 거리(반올림 전)가 가까운 순 → 역명(원문) → 노선. 물품보관함: 거리가 가까운 순 → 역명(원문) → 노선 → 위치 설명(원문). 건수 상한을 두지 않는다(500m 이내라 적다).
 
 ##### API-04 GET `/api/venues/{venueId}/surroundings` (공연장 주변)
