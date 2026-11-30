@@ -89,6 +89,37 @@ export function venueMarkerOptions(
   };
 }
 
+/** 駅の印の円の直径。07 の 4.5 に大きさの指定がないので、会場の印（32px）より小さくして区別する */
+const STATION_DIAMETER = 28;
+
+/**
+ * 駅の印（07 の 4.5）: on-surface の円に surface の色の train アイコン。
+ * アイコンは同梱の Material Symbols のフォント（ADR 0016）を印の文字に使う。
+ * 押せない（駅の情報は会場の情報の一覧に出す）ので、44px の決まり（07 の 2.6）の対象外。
+ */
+export function stationMarkerOptions(
+  scheme: ColorScheme,
+  title: string,
+): google.maps.MarkerOptions {
+  const p = PALETTES[scheme];
+  const c = HIT_BOX / 2;
+  return {
+    title,
+    clickable: false,
+    icon: boxIcon(
+      `<circle cx="${c}" cy="${c}" r="${STATION_DIAMETER / 2}" fill="${p.onSurface}"/>`,
+    ),
+    label: {
+      text: 'train',
+      color: p.surface,
+      fontSize: '18px',
+      fontFamily: 'Material Symbols Outlined',
+    },
+    // 会場の印（1・2）の下に置く
+    zIndex: 0,
+  };
+}
+
 /** 半径 500m の円（07 の 4.5）: 線 primary、塗り primary の 12% */
 export function surroundingCircleOptions(scheme: ColorScheme): google.maps.CircleOptions {
   const p = PALETTES[scheme];

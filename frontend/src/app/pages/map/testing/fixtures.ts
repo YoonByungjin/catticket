@@ -40,6 +40,23 @@ export const SURROUNDINGS: VenueSurroundingsResponse = {
       name: { value: '蚕室', original: '잠실', translated: true },
       line: 2,
       distanceMeters: 312,
+      latitude: 37.513261,
+      longitude: 127.100133,
+    },
+    {
+      // 乗り換え駅は路線ごとに1行（同じ座標。03 の 4.5）
+      name: { value: '蚕室', original: '잠실', translated: true },
+      line: 8,
+      distanceMeters: 312,
+      latitude: 37.513261,
+      longitude: 127.100133,
+    },
+    {
+      name: { value: '蚕室セネ', original: '잠실새내', translated: true },
+      line: 2,
+      distanceMeters: 480,
+      latitude: 37.511687,
+      longitude: 127.086162,
     },
   ],
   lockers: [

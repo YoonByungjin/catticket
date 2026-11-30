@@ -30,6 +30,13 @@
                 (mapClick)="selectVenue(marker)"
               />
             }
+            @for (station of stationMarkers(); track station.key) {
+              <map-marker
+                class="ct-station-marker"
+                [position]="station.position"
+                [options]="station.options"
+              />
+            }
             @if (circle(); as c) {
               <map-circle [center]="c.center" [radius]="radius" [options]="c.options" />
             }

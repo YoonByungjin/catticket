@@ -6,6 +6,9 @@ export interface StationItem {
   /** 路線（1〜8）。表示の文言は画面の辞書（ADR 0007 決定3） */
   line: number;
   distanceMeters: number;
+  /** 駅の緯度・経度（地図の駅の印。Issue #48 の M-8） */
+  latitude: number;
+  longitude: number;
 }
 
 /** コインロッカー（03 の 8.2 の LockerItem） */

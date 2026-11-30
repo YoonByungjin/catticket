@@ -78,9 +78,18 @@ describe('MapPage SC-01 (stage 1)', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
+  /** 会場の印 */
   function markers(fixture: ComponentFixture<MapPage>): StubMapMarker[] {
     return fixture.debugElement
       .queryAll(By.directive(StubMapMarker))
+      .filter((d) => !(d.nativeElement as Element).classList.contains('ct-station-marker'))
+      .map((d) => d.componentInstance as StubMapMarker);
+  }
+
+  /** 駅の印 */
+  function stationMarkers(fixture: ComponentFixture<MapPage>): StubMapMarker[] {
+    return fixture.debugElement
+      .queryAll(By.css('.ct-station-marker'))
       .map((d) => d.componentInstance as StubMapMarker);
   }
 
@@ -182,10 +191,33 @@ describe('MapPage SC-01 (stage 1)', () => {
     expect(markers(fixture)[0].options()?.zIndex).toBe(2);
     expect(markers(fixture)[1].options()?.zIndex).toBe(1);
 
+    // 周辺 500m の駅の印（02 の SC-01）。乗り換え駅（同じ座標の2行）は1つにまとめる
+    const stations = stationMarkers(fixture);
+    expect(stations.map((s) => s.position())).toEqual([
+      { lat: 37.513261, lng: 127.100133 },
+      { lat: 37.511687, lng: 127.086162 },
+    ]);
+    expect(stations.map((s) => s.options()?.title)).toEqual(['蚕室', '蚕室セネ']);
+    expect(stations[0].options()?.clickable).toBe(false);
+    expect((stations[0].options()?.label as google.maps.MarkerLabel).text).toBe('train');
+
     // 「뒤로」で選択をやめる
     (el.querySelector('.ct-venue__back') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect(el.querySelector('app-venue-info')).toBeNull();
+    expect(fixture.debugElement.query(By.directive(StubMapCircle))).toBeNull();
+    expect(stationMarkers(fixture)).toHaveLength(0);
+  });
+
+  it('puts no station markers when the venue has no location (P-11)', async () => {
+    const { fixture } = await readyWithMarkers();
+    markers(fixture)[0].mapClick.emit();
+    await fixture.whenStable();
+    http
+      .expectOne((r) => r.url === '/api/venues/FC001247/surroundings')
+      .flush({ ...SURROUNDINGS, hasLocation: false, stations: [], lockers: [] });
+    await fixture.whenStable();
+    expect(stationMarkers(fixture)).toHaveLength(0);
     expect(fixture.debugElement.query(By.directive(StubMapCircle))).toBeNull();
   });
 
@@ -238,6 +270,10 @@ describe('MapPage SC-01 (stage 1)', () => {
     expect(markers(fixture)[0].options()?.zIndex).toBe(2);
     expect((markers(fixture)[0].options()?.label as google.maps.MarkerLabel).color).toBe('#1F00A4');
     expect(fixture.debugElement.query(By.directive(StubMapCircle))).not.toBeNull();
+    // 駅の印もダークの値（07 の 4.5: on-surface の円・surface のアイコン）
+    const station = stationMarkers(fixture)[0].options();
+    expect((station?.label as google.maps.MarkerLabel).color).toBe('#091421');
+    expect(decodeURIComponent((station?.icon as google.maps.Icon).url)).toContain('#D9E3F6');
     // 作り直しで API を呼び直さない
     http.expectNone(() => true);
   });

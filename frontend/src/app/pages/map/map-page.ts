@@ -32,6 +32,7 @@ import {
   VENUE_ZOOM,
   mapOptions,
   mapSchemeFor,
+  stationMarkerOptions,
   surroundingCircleOptions,
   venueMarkerOptions,
 } from './map-styles';
@@ -40,6 +41,13 @@ import { VenueInfo } from './venue-info/venue-info';
 /** 地図に置く会場の印1つ */
 export interface VenueMarkerView {
   readonly venueId: string;
+  readonly position: google.maps.LatLngLiteral;
+  readonly options: google.maps.MarkerOptions;
+}
+
+/** 地図に置く駅の印1つ */
+export interface StationMarkerView {
+  readonly key: string;
   readonly position: google.maps.LatLngLiteral;
   readonly options: google.maps.MarkerOptions;
 }
@@ -107,6 +115,30 @@ export class MapPage {
       center: { lat: latitude, lng: longitude },
       options: surroundingCircleOptions(this.mapScheme()),
     };
+  });
+
+  /**
+   * 選んだ会場の周辺 500m の駅の印（02 の SC-01）。乗り換え駅は路線ごとに1行で同じ座標が来る（03 の 4.5）ため、
+   * 同じ座標は1つの印にまとめる（重なって見分けられないため）。
+   */
+  protected readonly stationMarkers = computed<readonly StationMarkerView[]>(() => {
+    const state = this.venueState();
+    if (state?.status !== 'ok' || !state.data.hasLocation) {
+      return [];
+    }
+    const scheme = this.mapScheme();
+    const views = new Map<string, StationMarkerView>();
+    for (const station of state.data.stations) {
+      const key = `${station.latitude},${station.longitude}`;
+      if (!views.has(key)) {
+        views.set(key, {
+          key,
+          position: { lat: station.latitude, lng: station.longitude },
+          options: stationMarkerOptions(scheme, station.name.value),
+        });
+      }
+    }
+    return [...views.values()];
   });
 
   private readonly googleMap = viewChild(GoogleMap);

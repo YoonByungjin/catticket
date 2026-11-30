@@ -3,6 +3,7 @@ import {
   SEOUL_CITY_HALL,
   mapOptions,
   mapSchemeFor,
+  stationMarkerOptions,
   surroundingCircleOptions,
   venueMarkerOptions,
 } from './map-styles';
@@ -47,6 +48,26 @@ describe('map styles (02 3.8, 07 4.5)', () => {
     expect(svgOf(options)).toContain('r="19" fill="#C3C0FF" stroke="#091421" stroke-width="2"');
     expect((options.label as google.maps.MarkerLabel).color).toBe('#1F00A4');
     expect(options.zIndex).toBeGreaterThan(venueMarkerOptions('dark', 2, 'x', false).zIndex ?? 0);
+  });
+
+  it('draws a station marker: on-surface circle with a surface train icon, not clickable', () => {
+    const light = stationMarkerOptions('light', '잠실');
+    expect(svgOf(light)).toContain('r="14" fill="#121C2A"');
+    expect(light.label).toEqual(
+      expect.objectContaining({
+        text: 'train',
+        color: '#F8F9FF',
+        fontFamily: 'Material Symbols Outlined',
+      }),
+    );
+    expect(light.title).toBe('잠실');
+    expect(light.clickable).toBe(false);
+    // 会場の印より下
+    expect(light.zIndex).toBeLessThan(venueMarkerOptions('light', 1, 'x', false).zIndex ?? 1);
+
+    const dark = stationMarkerOptions('dark', '잠실');
+    expect(svgOf(dark)).toContain('fill="#D9E3F6"');
+    expect((dark.label as google.maps.MarkerLabel).color).toBe('#091421');
   });
 
   it('draws the 500m circle with a primary line and 12% fill', () => {

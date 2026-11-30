@@ -51,7 +51,9 @@ describe('VenueInfo (02 SC-01, F-01 3, F-05, F-06)', () => {
     expect(el.querySelector('.ct-venue__address')?.textContent).toContain('原文');
     expect(texts(el, 'h3')).toEqual(['周辺の駅', 'コインロッカー']);
 
-    const [station, locker] = Array.from(el.querySelectorAll('li'));
+    const items = Array.from(el.querySelectorAll('li'));
+    expect(items).toHaveLength(4);
+    const [station, , , locker] = items;
     expect(station.textContent).toContain('蚕室');
     expect(station.textContent).toContain('잠실');
     expect(station.textContent).toContain('2号線');
