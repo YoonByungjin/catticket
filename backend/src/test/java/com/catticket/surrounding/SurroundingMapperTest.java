@@ -77,8 +77,9 @@ class SurroundingMapperTest {
 		assertThat(first.nameKo()).isEqualTo("잠실");
 		assertThat(first.nameJa()).isEqualTo("チャムシル");
 		assertThat(first.line()).isEqualTo(2);
-		assertThat(first.latitude()).isEqualByComparingTo("37.5133");
-		assertThat(first.longitude()).isEqualByComparingTo("127.1001");
+		// DECIMAL(9,6) の値がそのまま（scale も 6。StationItem の座標にそのまま使う。M-8）
+		assertThat(first.latitude()).isEqualTo(new BigDecimal("37.513300"));
+		assertThat(first.longitude()).isEqualTo(new BigDecimal("127.100100"));
 	}
 
 	@Test

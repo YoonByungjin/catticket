@@ -59,7 +59,8 @@ class SurroundingWebMvcTest {
 		given(surroundingService.getVenueSurroundings("FC001247", Lang.JA)).willReturn(new VenueSurroundingsResponse(
 				new VenueInfo("FC001247", new LocalizedText("シャルロッテシアター", "샤롯데씨어터", true), null,
 						new BigDecimal("37.511044"), new BigDecimal("127.099164")),
-				true, List.of(new StationItem(new LocalizedText("チャムシル", "잠실", true), 2, 120)),
+				true, List.of(new StationItem(new LocalizedText("チャムシル", "잠실", true), 2, 120,
+						new BigDecimal("37.513300"), new BigDecimal("127.100100"))),
 				List.of(new LockerItem(new LocalizedText("チャムシル", "잠실", true), 2, ko("1번 출입구 주변"), 120))));
 
 		mvc.perform(get("/api/venues/FC001247/surroundings").param("lang", "ja"))
@@ -69,7 +70,8 @@ class SurroundingWebMvcTest {
 					    "name": { "value": "シャルロッテシアター", "original": "샤롯데씨어터", "translated": true },
 					    "address": null, "latitude": 37.511044, "longitude": 127.099164 },
 					  "hasLocation": true,
-					  "stations": [ { "name": { "value": "チャムシル", "original": "잠실", "translated": true }, "line": 2, "distanceMeters": 120 } ],
+					  "stations": [ { "name": { "value": "チャムシル", "original": "잠실", "translated": true }, "line": 2, "distanceMeters": 120,
+					    "latitude": 37.513300, "longitude": 127.100100 } ],
 					  "lockers": [ { "stationName": { "value": "チャムシル", "original": "잠실", "translated": true }, "line": 2,
 					    "location": { "value": "1번 출입구 주변", "original": "1번 출입구 주변", "translated": false }, "distanceMeters": 120 } ] }
 					""", JsonCompareMode.STRICT));

@@ -88,10 +88,27 @@ class SurroundingServiceTest {
 	}
 
 	@Test
+	void venueWithoutLocationStillTranslatesVenueInJapanese() {
+		// 座標がなくても会場名・住所は翻訳する（06 の 4.2、M-13 の 13-b）
+		given(mapper.findVenue("FC000009"))
+			.willReturn(Optional.of(new VenueRow("FC000009", "좌표 없는 극장", "서울특별시 종로구", null, null)));
+		given(translations.lookup(anyCollection())).willReturn(Map.of("좌표 없는 극장", "座標のない劇場"));
+
+		VenueSurroundingsResponse res = service.getVenueSurroundings("FC000009", Lang.JA);
+
+		assertThat(res.hasLocation()).isFalse();
+		assertThat(res.venue().name()).isEqualTo(new LocalizedText("座標のない劇場", "좌표 없는 극장", true));
+		assertThat(res.venue().address()).isEqualTo(new LocalizedText("서울특별시 종로구", "서울특별시 종로구", false));
+		verify(translations).lookup(List.of("좌표 없는 극장", "서울특별시 종로구"));
+	}
+
+	@Test
 	void stationsAndLockersWithin500MetersInKorean() {
 		given(mapper.findVenue("FC001247")).willReturn(Optional.of(VENUE));
-		given(mapper.findStationsInBounds(any())).willReturn(List.of(station(1, "잠실", "チャムシル", 2, 499.9),
-				station(2, "잠실", null, 8, 120.4), station(3, "몽촌토성", null, 8, 500.1)));
+		StationRow jamsil2 = station(1, "잠실", "チャムシル", 2, 499.9);
+		StationRow jamsil8 = new StationRow(2, "잠실", null, 8, new BigDecimal("37.512127"), new BigDecimal("127.099164"));
+		given(mapper.findStationsInBounds(any()))
+			.willReturn(List.of(jamsil2, jamsil8, station(3, "몽촌토성", null, 8, 500.1)));
 		given(mapper.findLockersByStationIds(List.of(2L, 1L)))
 			.willReturn(List.of(new LockerRow(1, "1번 출입구 주변"), new LockerRow(2, "10번 출입구")));
 
@@ -102,8 +119,11 @@ class SurroundingServiceTest {
 		assertThat(res.venue().name()).isEqualTo(new LocalizedText("샤롯데씨어터", "샤롯데씨어터", false));
 		assertThat(res.venue().latitude()).isEqualTo(LAT);
 		// 500.1m の駅は入らない。距離の近い順。ko では公式の日本語表記を使わない
-		assertThat(res.stations()).containsExactly(new StationItem(new LocalizedText("잠실", "잠실", false), 8, 120),
-				new StationItem(new LocalizedText("잠실", "잠실", false), 2, 500));
+		// 駅の座標は station の値のまま（M-8）
+		assertThat(res.stations()).containsExactly(
+				new StationItem(new LocalizedText("잠실", "잠실", false), 8, 120, new BigDecimal("37.512127"),
+						new BigDecimal("127.099164")),
+				new StationItem(new LocalizedText("잠실", "잠실", false), 2, 500, jamsil2.latitude(), jamsil2.longitude()));
 		assertThat(res.lockers()).containsExactly(
 				new LockerItem(new LocalizedText("잠실", "잠실", false), 8, new LocalizedText("10번 출입구", "10번 출입구", false),
 						120),

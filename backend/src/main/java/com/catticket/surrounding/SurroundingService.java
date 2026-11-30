@@ -60,7 +60,7 @@ public class SurroundingService {
 				LocalizedTextFactory.of(venue.address(), lang, translations), venue.latitude(), venue.longitude());
 		List<StationItem> stationItems = stations.stream()
 			.map(s -> new StationItem(stationName(s.station(), lang, translations), s.station().line(),
-					s.distanceMeters()))
+					s.distanceMeters(), s.station().latitude(), s.station().longitude()))
 			.toList();
 		List<LockerItem> lockerItems = lockers.stream()
 			.map(l -> new LockerItem(stationName(l.station().station(), lang, translations),
