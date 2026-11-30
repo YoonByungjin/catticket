@@ -31,4 +31,27 @@ export const ko = {
   'error.performanceNotFound': '공연을 찾을 수 없습니다',
   'error.forbidden': '이 화면을 볼 권한이 없습니다',
   'error.goToMap': '지도로 이동',
+
+  // 画面の状態の共通の表示（02 の 3.6、07 の 4.3）
+  'state.loadFailed': '불러오지 못했습니다',
+  'state.reload': '다시 불러오기',
+  // 翻訳がないとき（02 の 3.4 の P-06、07 の 5.）
+  'text.original': '원문',
+  'common.back': '뒤로',
+  'common.close': '닫기',
+
+  // SC-01 地図・検索（02 の SC-01・6.1）
+  'map.unavailable':
+    '지금은 지도를 표시할 수 없습니다. 잠시 후 다시 시도해 주세요. 공연은 목록에서 찾을 수 있습니다',
+  // スマホ表示の地図の隅の出典のリンクの名前（画面の文言。02 の 3.2 の決定 C）
+  'map.attribution': '출처',
+  'venue.stations': '주변 역',
+  'venue.lockers': '물품보관함',
+  'venue.noStations': '500m 안에 역이 없습니다',
+  'venue.noLockers': '500m 안에 물품보관함이 없습니다',
+  'venue.noLocation': '공연장 위치 정보가 없어 주변 정보를 표시할 수 없습니다',
+  // 路線の表示（ADR 0007 決定3: 画面の辞書）。{line} は 1〜8
+  'subway.line': '{line}호선',
+  // 距離（m の整数。02 の SC-01）
+  'distance.meters': '{meters}m',
 } as const satisfies Record<string, string>;

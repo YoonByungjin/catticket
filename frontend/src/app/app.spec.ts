@@ -2,9 +2,12 @@ import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
 import { routes } from './app.routes';
 import { AuthMeResponse } from './core/api/api.types';
+import { GoogleMapsApi } from './core/maps/google-maps-api';
 import { BROWSER_STORAGE } from './core/storage/safe-storage';
 import { ViewportService } from './core/viewport/viewport.service';
 
@@ -33,7 +36,6 @@ describe('App shell and routes', () => {
 
   // 02 の 2. 画面一覧の URL
   const screens: [string, string][] = [
-    ['/', 'SC-01'],
     ['/performances/PF123456', 'SC-02'],
     ['/rankings', 'SC-03'],
     ['/login', 'SC-04'],
@@ -54,6 +56,27 @@ describe('App shell and routes', () => {
     await harness.navigateByUrl(url);
     const section = harness.routeNativeElement?.querySelector('[data-screen-id]');
     expect(section?.getAttribute('data-screen-id')).toBe(screenId);
+  });
+
+  it('lazy-loads SC-01 at / and asks API-07 for the map key only there', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        // Google へ通信しない（ADR 0018 決定4）
+        { provide: GoogleMapsApi, useValue: { load: vi.fn(), onAuthFailure: vi.fn() } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-map-page');
+    http.expectOne('/api/map-config').flush({ apiKey: null });
+    // ensureLoaded の Promise の続きが状態を変えてから描画する
+    await new Promise((resolve) => setTimeout(resolve));
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.querySelector('.ct-map-message')).not.toBeNull();
+    http.verify();
   });
 
   it('routes an unknown URL to SC-99 (page not found)', async () => {

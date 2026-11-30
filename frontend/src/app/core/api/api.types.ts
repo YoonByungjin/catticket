@@ -24,3 +24,13 @@ export interface AuthMeResponse {
   /** 一般ユーザーのニックネーム。未ログイン・管理者は null */
   nickname: string | null;
 }
+
+/**
+ * 外部データの文（03 の 7.2 の `LocalizedText`）。表示の決まりは 02 の 3.4（P-06）。
+ * `lang=ko` では translated はいつも false。
+ */
+export interface LocalizedText {
+  value: string;
+  original: string;
+  translated: boolean;
+}

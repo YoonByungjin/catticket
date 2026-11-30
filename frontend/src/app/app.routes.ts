@@ -7,7 +7,12 @@ import { PlaceholderPage } from './pages/placeholder/placeholder-page';
  * ログインが必要な画面・管理者の画面の判定（02 の 3.5）も Wave 2 の認証の Issue で足す。
  */
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', component: PlaceholderPage, data: { screenId: 'SC-01' } },
+  // SC-01 は地図（@angular/google-maps）を含むので遅延読み込み（Issue #40 の決定）
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./pages/map/map-page').then((m) => m.MapPage),
+  },
   { path: 'performances/:performanceId', component: PlaceholderPage, data: { screenId: 'SC-02' } },
   { path: 'rankings', component: PlaceholderPage, data: { screenId: 'SC-03' } },
   { path: 'login', component: PlaceholderPage, data: { screenId: 'SC-04' } },

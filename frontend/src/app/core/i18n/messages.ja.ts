@@ -26,4 +26,21 @@ export const ja: Messages = {
   'error.performanceNotFound': '公演が見つかりません',
   'error.forbidden': 'この画面を表示する権限がありません',
   'error.goToMap': '地図へ移動',
+
+  'state.loadFailed': '読み込めませんでした',
+  'state.reload': 'もう一度読み込む',
+  'text.original': '原文',
+  'common.back': '戻る',
+  'common.close': '閉じる',
+
+  'map.unavailable':
+    '現在、地図を表示できません。しばらくしてからもう一度お試しください。公演は一覧から探せます',
+  'map.attribution': '出典',
+  'venue.stations': '周辺の駅',
+  'venue.lockers': 'コインロッカー',
+  'venue.noStations': '500m 以内に駅はありません',
+  'venue.noLockers': '500m 以内にコインロッカーはありません',
+  'venue.noLocation': '会場の位置情報がないため、周辺の情報を表示できません',
+  'subway.line': '{line}号線',
+  'distance.meters': '{meters}m',
 };

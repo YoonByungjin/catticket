@@ -10,5 +10,8 @@
 }
 
 .ct-main {
+  display: flex;
   flex: 1 0 auto;
+  // SC-01 の地図がヘッダーとフッターの間を埋められるよう、画面を縦の flex の子にする
+  flex-direction: column;
 }

@@ -1,0 +1,73 @@
+<div class="ct-map-page" [class.ct-map-page--handset]="handset()">
+  @if (!handset()) {
+    <!-- PC 表示の左のパネル（07 の 2.4: 幅 400px）。検索の条件・検索結果の一覧は第2段階で足す -->
+    <aside class="ct-map-panel">
+      @if (venueState(); as state) {
+        <app-venue-info [state]="state" (back)="clearSelection()" (retry)="reloadVenue()" />
+      }
+    </aside>
+  }
+
+  <section
+    class="ct-map-area"
+    [attr.aria-label]="'header.nav.map' | translate"
+    [attr.aria-busy]="mapState() === 'idle' || mapState() === 'loading'"
+  >
+    @switch (mapState()) {
+      @case ('ready') {
+        @for (scheme of mapInstances(); track scheme) {
+          <google-map
+            width="100%"
+            height="100%"
+            [attr.data-color-scheme]="scheme"
+            [options]="mapOptions()"
+            (idle)="rememberView()"
+          >
+            @for (marker of markerViews(); track marker.venueId) {
+              <map-marker
+                [position]="marker.position"
+                [options]="marker.options"
+                (mapClick)="selectVenue(marker)"
+              />
+            }
+            @if (circle(); as c) {
+              <map-circle [center]="c.center" [radius]="radius" [options]="c.options" />
+            }
+          </google-map>
+        }
+        @if (markers().status === 'error') {
+          <div class="ct-map-error" role="alert">
+            <p>{{ 'state.loadFailed' | translate }}</p>
+            <button mat-stroked-button type="button" (click)="reloadMarkers()">
+              {{ 'state.reload' | translate }}
+            </button>
+          </div>
+        }
+      }
+      @case ('unavailable') {
+        <!-- 02 の 6.1（P-07）。原因は文言に書かない（Issue #48 の M-3） -->
+        <div class="ct-map-message">
+          <p>{{ 'map.unavailable' | translate }}</p>
+        </div>
+      }
+      @default {
+        <!-- 読み込み中: 灰色の枠（02 の SC-01、07 の 4.3） -->
+        <div class="ct-map-loading"></div>
+      }
+    }
+
+    @if (handset()) {
+      <!-- スマホ表示は地図が全面でフッターが見えないため、地図の左下に出典（02 の 3.2、07 の 4.2） -->
+      <button type="button" class="ct-map-attribution" (click)="openAttribution()">
+        {{ 'map.attribution' | translate }}
+      </button>
+    }
+  </section>
+
+  @if (handset() && venueState(); as state) {
+    <!-- スマホ表示の下のシート（07 の 3.: CDK で自作し、モーダルにしない） -->
+    <section class="ct-map-sheet">
+      <app-venue-info [state]="state" (back)="clearSelection()" (retry)="reloadVenue()" />
+    </section>
+  }
+</div>

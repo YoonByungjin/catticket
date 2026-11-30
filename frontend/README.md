@@ -12,6 +12,8 @@ npm test -- --watch=false    # 単体テスト（Vitest + jsdom。ヘッドレ�
 npm run build                # 本番ビルド（dist/catticket/。ライセンスの一覧は dist/catticket/3rdpartylicenses.txt）
 ```
 
+地図を見るときは、`.env` に `GOOGLE_MAPS_API_KEY` を入れてバックエンドを起動し、**`http://localhost:4200`** で開く（`127.0.0.1` では開発用キーのリファラーの制限に合わない。02 の 6.1、ADR 0018）。キーがない・バックエンドが動いていないときは「地図を表示できない」の表示になる。
+
 Node.js は LTS（Angular 22 の対応: `^22.22.3 || ^24.15.0 || >=26.0.0`）。
 
 ## 構成
@@ -25,6 +27,10 @@ Node.js は LTS（Angular 22 の対応: `^22.22.3 || ^24.15.0 || >=26.0.0`）。
 | `src/app/core/theme/` | `ThemeService`（ライト・ダーク表示） |
 | `src/app/core/notification/` | CM-03 通知（`MatSnackBar`） |
 | `src/app/layout/` | CM-01 ヘッダー、CM-02 フッター。出典の2行（`attribution/`）は SC-01 のスマホ表示の出典のダイアログでも使う |
+| `src/app/api/` | API の呼び出し（機能ごとのサービスと、03 に合わせた型）。コンポーネントから直接 HTTP を呼ばない |
+| `src/app/core/maps/` | 地図の読み込み（ADR 0018）: API-07 でキーを受け取り、Google の公式の bootstrap loader を1回だけ実行。`GoogleMapsApi` は単体テストで偽物に差し替える |
+| `src/app/pages/map/` | SC-01 地図・検索（`loadComponent` で遅延読み込み） |
+| `src/app/shared/` | 画面をまたいで使う部品（外部データの文の表示など） |
 | `src/app/pages/` | SC-99 エラー、まだ中身のない画面の仮の画面 |
 | `src/app/app.routes.ts` | 02 の画面一覧の URL |
 
@@ -48,6 +54,8 @@ npm test -- --watch=false    # 단위 테스트(Vitest + jsdom. 헤드리스. CI
 npm run build                # 운영 빌드(dist/catticket/. 라이선스 목록은 dist/catticket/3rdpartylicenses.txt)
 ```
 
+지도를 볼 때는 `.env`에 `GOOGLE_MAPS_API_KEY`를 넣고 백엔드를 실행한 뒤 **`http://localhost:4200`**으로 연다(`127.0.0.1`은 개발용 키의 리퍼러 제한에 맞지 않는다. 02의 6.1, ADR 0018). 키가 없거나 백엔드가 돌지 않으면 "지도를 표시할 수 없음" 표시가 된다.
+
 Node.js는 LTS(Angular 22 지원: `^22.22.3 || ^24.15.0 || >=26.0.0`).
 
 ## 구성
@@ -61,6 +69,10 @@ Node.js는 LTS(Angular 22 지원: `^22.22.3 || ^24.15.0 || >=26.0.0`).
 | `src/app/core/theme/` | `ThemeService`(라이트·다크 표시) |
 | `src/app/core/notification/` | CM-03 알림(`MatSnackBar`) |
 | `src/app/layout/` | CM-01 헤더, CM-02 푸터. 출처 2줄(`attribution/`)은 SC-01 스마트폰 표시의 출처 다이얼로그에서도 쓴다 |
+| `src/app/api/` | API 호출(기능별 서비스와 03에 맞춘 타입). 컴포넌트에서 직접 HTTP를 호출하지 않는다 |
+| `src/app/core/maps/` | 지도 불러오기(ADR 0018): API-07로 키를 받아 Google 공식 bootstrap loader를 한 번만 실행. `GoogleMapsApi`는 단위 테스트에서 가짜로 바꾼다 |
+| `src/app/pages/map/` | SC-01 지도·검색(`loadComponent`로 지연 로딩) |
+| `src/app/shared/` | 여러 화면에서 쓰는 부품(외부 데이터 문장 표시 등) |
 | `src/app/pages/` | SC-99 오류, 아직 내용이 없는 화면의 임시 화면 |
 | `src/app/app.routes.ts` | 02 화면 목록의 URL |
 
