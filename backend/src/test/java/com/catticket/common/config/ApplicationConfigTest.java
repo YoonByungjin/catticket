@@ -57,6 +57,9 @@ class ApplicationConfigTest {
 		assertThat(props.mail().dailyLimit()).isEqualTo(400);
 		assertThat(props.publicBaseUrl()).isNotBlank();
 		assertThat(props.recaptcha()).isNotNull();
+		// catticket.google-maps.api-key（ADR 0018）。テストの設定では空（.env のキーを持ち込まない）
+		assertThat(props.googleMaps()).isNotNull();
+		assertThat(props.googleMaps().apiKey()).isEmpty();
 		assertThat(props.admin()).isNotNull();
 	}
 

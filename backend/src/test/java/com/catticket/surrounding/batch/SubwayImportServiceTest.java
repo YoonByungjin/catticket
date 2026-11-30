@@ -60,7 +60,7 @@ class SubwayImportServiceTest {
 	private SubwayImportService service(String location, String charset) {
 		CatticketProperties.Subway subway = new CatticketProperties.Subway(SAMPLE + location,
 				SAMPLE + "station-address.csv", SAMPLE + "locker.csv", SAMPLE + "station-name-ja.csv", charset);
-		CatticketProperties props = new CatticketProperties(null, null, null, null, null, null, null, subway, null);
+		CatticketProperties props = new CatticketProperties(null, null, null, null, null, null, null, null, subway, null);
 		return new SubwayImportService(recorder, writer, new DefaultResourceLoader(), props, clock);
 	}
 

@@ -69,6 +69,9 @@ catticket:
     project-id: ${RECAPTCHA_PROJECT_ID:}
     api-key: ${RECAPTCHA_API_KEY:}
     site-key: ${RECAPTCHA_SITE_KEY:}
+  google-maps:
+    # ADR 0018。API-07 で画面に渡す（ブラウザに出るキー。制限は ADR 0006 決定6）
+    api-key: ${GOOGLE_MAPS_API_KEY:}
   mail:
     from: ${MAIL_USERNAME:}
     daily-limit: 400

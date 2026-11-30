@@ -12,7 +12,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties("catticket")
 public record CatticketProperties(String publicBaseUrl, Scheduler scheduler, Kopis kopis, Azure azure,
-		Recaptcha recaptcha, Mail mail, Admin admin, Subway subway, String task) {
+		Recaptcha recaptcha, GoogleMaps googleMaps, Mail mail, Admin admin, Subway subway, String task) {
 
 	public record Scheduler(boolean enabled) {
 	}
@@ -44,6 +44,16 @@ public record CatticketProperties(String publicBaseUrl, Scheduler scheduler, Kop
 		@Override
 		public String toString() {
 			return "Recaptcha[projectId=" + projectId + ", siteKey=" + siteKey + "]";
+		}
+
+	}
+
+	/** 地図のキー（ADR 0018）。ブラウザに出るキーだが、ログには出さない（03 の API-07） */
+	public record GoogleMaps(String apiKey) {
+
+		@Override
+		public String toString() {
+			return "GoogleMaps[apiKey=***]";
 		}
 
 	}
