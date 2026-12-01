@@ -14,8 +14,12 @@
       <div class="ct-card__poster ct-card__poster--none"></div>
     }
     <div class="ct-card__text">
-      <div class="ct-card__title">
-        {{ title().value }}
+      <!-- R-13: 「原文」のラベルは名前の外（右）に置き、名前を2行で切っても隠れないようにする。
+           R-14: 訳がなく原文（韓国語）を出す名前には lang="ko"（日本語表示でも単語の単位で折り返し、韓国語で読み上げる） -->
+      <div class="ct-card__name">
+        <div class="ct-card__title" [attr.lang]="title().untranslated ? 'ko' : null">
+          {{ title().value }}
+        </div>
         @if (title().untranslated) {
           <span class="ct-label ct-label--original">{{ 'text.original' | translate }}</span>
         }
@@ -23,8 +27,10 @@
       @if (title().original) {
         <div class="ct-card__original" lang="ko">{{ title().original }}</div>
       }
-      <div class="ct-card__sub">
-        {{ venue().value }}
+      <div class="ct-card__name">
+        <div class="ct-card__sub" [attr.lang]="venue().untranslated ? 'ko' : null">
+          {{ venue().value }}
+        </div>
         @if (venue().untranslated) {
           <span class="ct-label ct-label--original">{{ 'text.original' | translate }}</span>
         }

@@ -37,6 +37,25 @@
   min-width: 0;
 }
 
+// 公演名・会場名と「原文」のラベルの行（R-13）。
+// 名前は中身の幅まで広がり、ラベルはその右に縮めずに置く（名前が2行になってもラベルは1行目の右に見える）
+.ct-card__name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+
+  > .ct-card__title,
+  > .ct-card__sub {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  > .ct-label {
+    flex: none;
+  }
+}
+
 // 公演名・会場名の折り返し（Issue #49 の R-10・R-12）
 // 空白のない長い英字も幅で折り返す。これがないと1語が幅を超えて「…」なしで切れる
 .ct-card__title,
@@ -44,6 +63,7 @@
   overflow-wrap: anywhere;
 
   // 韓国語の表示だけ単語（어절）の単位で折り返す。言語は <html lang> から継承する（index.html が最初の描画の前に決める）。
+  // 日本語表示でも訳がなく原文を出す名前は lang="ko" なので当たる（R-14）。
   // 日本語は単語の間に空白がないため当てない（当てると文全体が1語扱いになる）
   &:lang(ko) {
     word-break: keep-all;

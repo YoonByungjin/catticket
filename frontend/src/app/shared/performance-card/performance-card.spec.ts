@@ -113,6 +113,9 @@ describe('PerformanceCard (02 3.7, 07 4.4)', () => {
     expect(document.documentElement.lang).toBe('ko');
     expect(wrap(el, '.ct-card__title')).toEqual(['anywhere', 'keep-all']);
     expect(wrap(el, '.ct-card__sub')).toEqual(['anywhere', 'keep-all']);
+    // 韓国語の画面では <html lang="ko"> を継承するので、名前に lang を付けない（R-14）
+    expect(el.querySelector('.ct-card__title')?.hasAttribute('lang')).toBe(false);
+    expect(el.querySelector('.ct-card__sub')?.hasAttribute('lang')).toBe(false);
   });
 
   describe('Japanese', () => {
@@ -131,15 +134,61 @@ describe('PerformanceCard (02 3.7, 07 4.4)', () => {
 
     it('marks untranslated text with "原文" and shows it once (P-06)', async () => {
       const el = await render(summary());
-      expect(text(el, '.ct-card__title')).toBe('오페라의 유령 原文');
+      expect(text(el, '.ct-card__title')).toBe('오페라의 유령');
+      expect(text(el, '.ct-card__sub')).toBe('샤롯데씨어터');
       expect(el.querySelectorAll('.ct-card__original').length).toBe(0);
       expect(el.querySelectorAll('.ct-label--original').length).toBe(2);
+    });
+
+    it('puts the "原文" label beside the name, outside the clamped block (R-13)', async () => {
+      const el = await render(summary());
+      for (const selector of ['.ct-card__title', '.ct-card__sub']) {
+        const name = el.querySelector(selector) as Element;
+        // 2行で切る公演名の中に入れると、長い名前でラベルが一緒に隠れる
+        expect(name.querySelector('.ct-label--original')).toBeNull();
+        const label = name.nextElementSibling;
+        expect(label?.classList.contains('ct-label--original')).toBe(true);
+        expect(label?.textContent?.trim()).toBe('原文');
+        expect(getComputedStyle(label as Element).flexShrink).toBe('0');
+      }
+    });
+
+    it('marks untranslated Korean names with lang="ko" and keeps their words whole (R-14)', async () => {
+      const el = await render(summary());
+      expect(el.querySelector('.ct-card__title')?.getAttribute('lang')).toBe('ko');
+      expect(el.querySelector('.ct-card__sub')?.getAttribute('lang')).toBe('ko');
+      expect(wrap(el, '.ct-card__title')).toEqual(['anywhere', 'keep-all']);
+      expect(wrap(el, '.ct-card__sub')).toEqual(['anywhere', 'keep-all']);
+      // 「原文」のラベルは日本語の文言なので lang="ko" の外
+      expect(el.querySelector('.ct-label--original')?.closest('[lang="ko"]')).toBeNull();
+    });
+
+    it('does not add lang to translated names (R-14)', async () => {
+      const el = await render(
+        summary({
+          title: { value: 'オペラ座の怪人', original: '오페라의 유령', translated: true },
+          venue: {
+            venueId: 'FC001247',
+            name: { value: 'シャルロッテシアター', original: '샤롯데씨어터', translated: true },
+          },
+        }),
+      );
+      expect(el.querySelector('.ct-card__title')?.hasAttribute('lang')).toBe(false);
+      expect(el.querySelector('.ct-card__sub')?.hasAttribute('lang')).toBe(false);
+      expect(el.querySelector('.ct-label--original')).toBeNull();
+      // 併記する原文の行だけが lang="ko"
+      const originals = Array.from(el.querySelectorAll('.ct-card__original'));
+      expect(originals.map((n) => n.getAttribute('lang'))).toEqual(['ko', 'ko']);
     });
 
     it('does not keep words whole in Japanese, and keeps the original on one line (R-12)', async () => {
       const el = await render(
         summary({
           title: { value: 'オペラ座の怪人', original: '오페라의 유령', translated: true },
+          venue: {
+            venueId: 'FC001247',
+            name: { value: 'シャルロッテシアター', original: '샤롯데씨어터', translated: true },
+          },
         }),
       );
       expect(wrap(el, '.ct-card__title')[0]).toBe('anywhere');
