@@ -102,6 +102,19 @@ describe('PerformanceCard (02 3.7, 07 4.4)', () => {
     expect(el.querySelector('.ct-card__poster--none')).not.toBeNull();
   });
 
+  // R-10・R-12: 長い英字は幅で折り返し、韓国語の表示だけ単語の単位で折り返す
+  const wrap = (el: HTMLElement, selector: string) => {
+    const style = getComputedStyle(el.querySelector(selector) as Element);
+    return [style.getPropertyValue('overflow-wrap'), style.getPropertyValue('word-break')];
+  };
+
+  it('wraps long words and keeps Korean words whole in Korean (R-10, R-12)', async () => {
+    const el = await render(summary());
+    expect(document.documentElement.lang).toBe('ko');
+    expect(wrap(el, '.ct-card__title')).toEqual(['anywhere', 'keep-all']);
+    expect(wrap(el, '.ct-card__sub')).toEqual(['anywhere', 'keep-all']);
+  });
+
   describe('Japanese', () => {
     beforeEach(() => TestBed.inject(LanguageService).switchTo('ja'));
 
@@ -121,6 +134,20 @@ describe('PerformanceCard (02 3.7, 07 4.4)', () => {
       expect(text(el, '.ct-card__title')).toBe('오페라의 유령 原文');
       expect(el.querySelectorAll('.ct-card__original').length).toBe(0);
       expect(el.querySelectorAll('.ct-label--original').length).toBe(2);
+    });
+
+    it('does not keep words whole in Japanese, and keeps the original on one line (R-12)', async () => {
+      const el = await render(
+        summary({
+          title: { value: 'オペラ座の怪人', original: '오페라의 유령', translated: true },
+        }),
+      );
+      expect(wrap(el, '.ct-card__title')[0]).toBe('anywhere');
+      expect(wrap(el, '.ct-card__title')[1]).not.toBe('keep-all');
+      expect(wrap(el, '.ct-card__sub')[1]).not.toBe('keep-all');
+      expect(getComputedStyle(el.querySelector('.ct-card__original') as Element).whiteSpace).toBe(
+        'nowrap',
+      );
     });
   });
 });

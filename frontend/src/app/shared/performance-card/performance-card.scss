@@ -37,6 +37,19 @@
   min-width: 0;
 }
 
+// 公演名・会場名の折り返し（Issue #49 の R-10・R-12）
+// 空白のない長い英字も幅で折り返す。これがないと1語が幅を超えて「…」なしで切れる
+.ct-card__title,
+.ct-card__sub {
+  overflow-wrap: anywhere;
+
+  // 韓国語の表示だけ単語（어절）の単位で折り返す。言語は <html lang> から継承する（index.html が最初の描画の前に決める）。
+  // 日本語は単語の間に空白がないため当てない（当てると文全体が1語扱いになる）
+  &:lang(ko) {
+    word-break: keep-all;
+  }
+}
+
 // 公演名は2行まで（07 の 4.4）
 .ct-card__title {
   display: -webkit-box;
