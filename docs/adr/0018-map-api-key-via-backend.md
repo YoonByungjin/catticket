@@ -1,7 +1,7 @@
 # 0018. 地図の API キーはサーバーの環境変数に置き、API（API-07）で画面に渡す
 
 - 日付: 2026-11-27
-- 状態: 採用（2026-11-27、人間が決定。Issue #48 コメント 7212758962 の M-1）
+- 状態: 採用（2026-11-27、人間が決定。Issue #48 コメント 7212758962 の M-1）。「追記」を追加（2026-12-01、PR #53。決定は変えない）
 - 関係する要件: F-01（地図の表示）。ADR 0006（Google Maps JavaScript API、キーの制限）、0010（本番の構成）、0014（Angular Material）の範囲
 - 関係する Issue: #48（第1段階の受け入れ基準「フロントエンドに地図のキーを渡す方法を決め、設計書に書く」）
 
@@ -68,6 +68,10 @@
 - Angular の環境ファイル（`fileReplacements`、`src/environments/` は画面のプログラムに入る・API キーを置かない）: https://angular.dev/tools/cli/environments
 - Angular の `define`（`angular.json` とコマンドラインの `--define`、環境変数はシェルで渡す）: https://angular.dev/tools/cli/build-system-migration
 
+## 追記（2026-12-01、PR #53）
+
+決定（1〜5）は変えない。決定3 の 2. の補足: 実装（`frontend/src/app/core/maps/google-maps-api.ts`）は、`importLibrary("maps")` と一緒に `importLibrary("core")`（印の位置・大きさの `Point`・`Size` は core にある）も待ってから `<google-map>` を表示する。どちらの失敗も決定3 の 4. の「`importLibrary` の失敗」に含める。仕様は 03 の API-07 の「画面での使い方」（PR #53 の reviewer の提案、2026-12-01）。
+
 ---
 
 ## 한국어
@@ -75,7 +79,7 @@
 ### 0018. 지도 API 키는 서버의 환경 변수에 두고, API(API-07)로 화면에 넘긴다
 
 - 날짜: 2026-11-27
-- 상태: 채택(2026-11-27, 사람이 결정. Issue #48 코멘트 7212758962의 M-1)
+- 상태: 채택(2026-11-27, 사람이 결정. Issue #48 코멘트 7212758962의 M-1). "추가 기록"을 추가(2026-12-01, PR #53. 결정은 바꾸지 않음)
 - 관련 요건: F-01(지도 표시). ADR 0006(Google Maps JavaScript API, 키 제한), 0010(운영 구성), 0014(Angular Material)의 범위
 - 관련 Issue: #48(1단계 완료 기준 "프론트엔드에 지도 키를 넘기는 방법을 정하고 설계서에 쓴다")
 
@@ -141,3 +145,7 @@
 - `@angular/google-maps` 불러오는 방법(앱이 `index.html`에 Dynamic Library Import 스크립트를 두고 키를 그 설정에 쓴다. 부품은 Dynamic Import API로 필요한 부분을 불러온다): https://github.com/angular/components/blob/main/src/google-maps/README.md
 - Angular 환경 파일(`fileReplacements`, `src/environments/`는 화면 프로그램에 들어간다·API 키를 두지 않는다): https://angular.dev/tools/cli/environments
 - Angular `define`(`angular.json`과 명령줄 `--define`, 환경 변수는 셸에서 넘긴다): https://angular.dev/tools/cli/build-system-migration
+
+### 추가 기록 (2026-12-01, PR #53)
+
+결정(1~5)은 바꾸지 않는다. 결정 3의 2.의 보충: 구현(`frontend/src/app/core/maps/google-maps-api.ts`)은 `importLibrary("maps")`와 함께 `importLibrary("core")`(마커 위치·크기의 `Point`·`Size`는 core에 있다)도 기다린 뒤 `<google-map>`을 표시한다. 어느 쪽의 실패든 결정 3의 4.의 "`importLibrary` 실패"에 포함한다. 사양은 03의 API-07의 "화면에서 쓰는 법"(PR #53 reviewer 제안, 2026-12-01).
