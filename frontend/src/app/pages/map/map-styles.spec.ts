@@ -38,6 +38,8 @@ describe('map styles (02 3.8, 07 4.5)', () => {
     expect(icon.size).toEqual(expect.objectContaining({ width: 44, height: 44 }));
     expect(svgOf(options)).toContain('r="16" fill="#5148D7"');
     expect(options.title).toBe('샤롯데씨어터');
+    // キーボードで選べる印にする（公式の Marker Accessibility の例と同じ）
+    expect(options.optimized).toBe(false);
     expect(options.label).toEqual(
       expect.objectContaining({ text: '3', color: '#FFFFFF', fontSize: '12px' }),
     );

@@ -151,6 +151,8 @@ describe('MapPage SC-01 (stage 1)', () => {
       '5',
     ]);
     expect(placed[0].options()?.title).toBe('샤롯데씨어터');
+    // キーボードで選べる: title・click（mapClick）・optimized: false
+    expect(placed.every((m) => m.options()?.optimized === false)).toBe(true);
   });
 
   it('shows the error with reload when API-02 fails', async () => {

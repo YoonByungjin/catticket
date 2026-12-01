@@ -82,6 +82,10 @@ export function venueMarkerOptions(
     : `<circle cx="${c}" cy="${c}" r="16" fill="${p.primary}"/>`;
   return {
     title,
+    // キーボードで選べるようにする（Tab で印へ、矢印キーで印の間を移り、Enter・Space で選ぶ）。
+    // 最適化した印は1つの静的な描画にまとめられ、フォーカスを受け取れない。公式の例（Marker Accessibility）は
+    // title・click のリスナー・optimized: false の3つで印をフォーカスできるようにしている（click は (mapClick) で付く）
+    optimized: false,
     icon: boxIcon(body),
     label: { text: String(count), color: p.onPrimary, fontSize: '12px', fontWeight: '500' },
     // 選択中の印を上に出す
