@@ -3,16 +3,31 @@ package com.catticket.collect.client;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.SplittableRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
+import java.util.random.RandomGenerator;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 import com.catticket.common.batch.Retry;
 import com.catticket.common.config.CatticketProperties;
@@ -20,36 +35,50 @@ import com.catticket.common.config.CatticketProperties.Kopis.CallLimit;
 
 /**
  * KopisCallPolicy（05 の 3.5、06 の 4.9 の「呼び出しの方針のテスト」）。Retry は本物、Sleeper は待たずに記録だけする。
+ * 乱数はモック（ふだんは 20 秒を返す）か、種を決めた SplittableRandom。
  */
 class KopisCallPolicyTest {
 
-	private static final Duration INTERVAL = Duration.ofSeconds(7);
+	private static final Duration MIN = Duration.ofSeconds(15);
+
+	private static final Duration MAX = Duration.ofSeconds(30);
+
+	/** モックの乱数がふだん返す間隔 */
+	private static final Duration INTERVAL = Duration.ofSeconds(20);
 
 	private static final Duration WAIT_30 = Duration.ofSeconds(30);
 
 	private static final Duration WAIT_60 = Duration.ofSeconds(60);
 
-	/** 本番の値（05 の 3.5） */
-	static final CallLimit PROD = new CallLimit(300, 70, 10, 30, 5);
+	/** 本番の値（05 の 3.5。2026-11-30） */
+	static final CallLimit PROD = new CallLimit(60, 22, 4, 4, 3);
 
 	/** 開発の値（05 の 3.5） */
 	static final CallLimit DEV = new CallLimit(20, 4, 2, 2, 1);
 
 	private final List<Duration> slept = new ArrayList<>();
 
+	private final RandomGenerator random = mock(RandomGenerator.class);
+
 	private KopisCallPolicy policy;
 
-	static KopisCallPolicy newPolicy(List<Duration> slept, Duration interval, CallLimit limit) {
+	static KopisCallPolicy newPolicy(List<Duration> slept, Duration min, Duration max, CallLimit limit,
+			RandomGenerator random) {
 		CatticketProperties props = new CatticketProperties(null, null,
-				new CatticketProperties.Kopis("http://kopis.test", "k", interval, limit), null, null, null, null,
+				new CatticketProperties.Kopis("http://kopis.test", "k", min, max, limit), null, null, null, null,
 				null, null);
-		return new KopisCallPolicy(new Retry(slept::add), slept::add, props);
+		return new KopisCallPolicy(new Retry(slept::add), slept::add, props, random);
+	}
+
+	private KopisCallPolicy newPolicy(CallLimit limit) {
+		return newPolicy(slept, MIN, MAX, limit, random);
 	}
 
 	@BeforeEach
 	void setUp() {
-		policy = newPolicy(slept, INTERVAL, PROD);
-		policy.startJob();
+		when(random.nextLong(anyLong(), anyLong())).thenReturn(INTERVAL.toMillis());
+		policy = newPolicy(PROD);
+		policy.startJob(10);
 		policy.startStep("S1");
 	}
 
@@ -65,11 +94,19 @@ class KopisCallPolicyTest {
 			.isInstanceOf(KopisFatalException.class);
 	}
 
+	private static void use(KopisCallPolicy p, int n) {
+		for (int i = 0; i < n; i++) {
+			p.call(() -> "x");
+		}
+	}
+
 	@Nested
 	class Interval {
 
 		@Test
-		void firstSendDoesNotWaitAndEachLaterSendWaits7Seconds() {
+		void firstSendDoesNotWaitAndLaterSendsWaitARandomTimeBothEndsIncluded() {
+			when(random.nextLong(15_000L, 30_001L)).thenReturn(15_000L, 30_000L);
+
 			assertThat(policy.call(() -> "a")).isEqualTo("a");
 			// 起動して最初の送信は待たない
 			assertThat(slept).isEmpty();
@@ -77,13 +114,41 @@ class KopisCallPolicyTest {
 			policy.call(() -> "b");
 			policy.call(() -> "c");
 
-			assertThat(slept).containsExactly(INTERVAL, INTERVAL);
+			assertThat(slept).containsExactly(Duration.ofSeconds(15), Duration.ofSeconds(30));
+			// 両端を含む（上限 + 1 ミリ秒を渡す）
+			verify(random, times(2)).nextLong(15_000L, 30_001L);
+		}
+
+		@Test
+		void seededRandomStaysWithin15To30Seconds() {
+			KopisCallPolicy seeded = newPolicy(slept, MIN, MAX, new CallLimit(2000, 0, 0, 0, 0),
+					new SplittableRandom(1L));
+			seeded.startJob(0);
+			seeded.startStep("S1");
+
+			use(seeded, 1000);
+
+			assertThat(slept).hasSize(999).allSatisfy(d -> assertThat(d).isBetween(MIN, MAX));
+			// 偏りの検定まではしない。範囲の両側（15 秒台・29 秒台）が出ること
+			assertThat(slept).anySatisfy(d -> assertThat(d).isLessThan(Duration.ofSeconds(16)));
+			assertThat(slept).anySatisfy(d -> assertThat(d).isGreaterThanOrEqualTo(Duration.ofSeconds(29)));
+		}
+
+		@Test
+		void sameMinAndMaxIsAlwaysThatValue() {
+			KopisCallPolicy fixed = newPolicy(slept, MIN, MIN, DEV, new SplittableRandom(1L));
+			fixed.startJob(0);
+			fixed.startStep("S1");
+
+			use(fixed, 5);
+
+			assertThat(slept).containsExactly(MIN, MIN, MIN, MIN);
 		}
 
 		@Test
 		void intervalIsKeptAcrossJobs() {
 			policy.call(() -> "a");
-			policy.startJob();
+			policy.startJob(10);
 			policy.startStep("S1");
 
 			policy.call(() -> "b");
@@ -124,8 +189,25 @@ class KopisCallPolicyTest {
 			});
 
 			assertThat(result).isEqualTo("ok");
-			// 2回目の呼び出しの前の間隔 → 再試行の 30 秒（7 秒は足さない）
+			// 2回目の呼び出しの前の間隔 → 再試行の 30 秒（間隔は足さない）
 			assertThat(slept).containsExactly(INTERVAL, WAIT_30);
+			// 乱数を引くのは2回目の呼び出しの前の1回だけ
+			verify(random, times(1)).nextLong(anyLong(), anyLong());
+		}
+
+		@Test
+		void retryWaitsAreNotShorterThanTheIntervalMax() {
+			KopisCallPolicy longer = newPolicy(slept, MIN, Duration.ofSeconds(45), DEV, random);
+			longer.startJob(0);
+			longer.startStep("S1");
+			AtomicInteger attempts = new AtomicInteger();
+
+			assertThatThrownBy(() -> longer.call(failing(attempts, new KopisRetryableException("HTTP 503"))))
+				.isInstanceOf(KopisRetryableException.class);
+
+			// max(30 秒, 45 秒)・max(60 秒, 45 秒)
+			assertThat(slept).containsExactly(Duration.ofSeconds(45), WAIT_60);
+			verify(random, never()).nextLong(anyLong(), anyLong());
 		}
 
 		@Test
@@ -186,7 +268,7 @@ class KopisCallPolicyTest {
 			assertThat(policy.stopped()).isTrue();
 
 			// 次の実行は通常どおり呼ぶ
-			policy.startJob();
+			policy.startJob(10);
 			policy.startStep("S1");
 			assertThat(policy.stopped()).isFalse();
 			assertThat(policy.stopMessage()).isNull();
@@ -255,7 +337,7 @@ class KopisCallPolicyTest {
 			for (int i = 0; i < 4; i++) {
 				failOnce(attempts);
 			}
-			policy.startJob();
+			policy.startJob(10);
 			policy.startStep("S1");
 
 			failOnce(attempts);
@@ -268,50 +350,105 @@ class KopisCallPolicyTest {
 	class Allowance {
 
 		@Test
-		void productionValuesReserveTheLaterSteps() {
-			assertThat(policy.allowance()).isEqualTo(185);
-			for (int i = 0; i < 185; i++) {
-				policy.call(() -> "x");
-			}
+		void usualDayReservesThePlanPlusTwoForS2() {
+			// P = 10（ふだんの日）→ S2 は 12、S1 は 60 − (12 + 4 + 4 + 3) = 37
+			assertThat(policy.s2Cap()).isEqualTo(12);
+			assertThat(policy.allowance()).isEqualTo(37);
+			use(policy, 37);
 
 			policy.startStep("S2");
-			assertThat(policy.allowance()).isEqualTo(70);
-			for (int i = 0; i < 70; i++) {
-				policy.call(() -> "x");
-			}
+			assertThat(policy.allowance()).isEqualTo(12);
+			use(policy, 12);
 			policy.startStep("S3");
-			assertThat(policy.allowance()).isEqualTo(10);
-			for (int i = 0; i < 10; i++) {
-				policy.call(() -> "x");
-			}
+			assertThat(policy.allowance()).isEqualTo(4);
+			use(policy, 4);
 			policy.startStep("S4");
-			assertThat(policy.allowance()).isEqualTo(30);
-			for (int i = 0; i < 30; i++) {
-				policy.call(() -> "x");
-			}
+			assertThat(policy.allowance()).isEqualTo(4);
+			use(policy, 4);
 			policy.startStep("S6");
-			assertThat(policy.allowance()).isEqualTo(5);
+			assertThat(policy.allowance()).isEqualTo(3);
 		}
 
 		@Test
 		void unusedCallsAreNotPassedOn() {
-			for (int i = 0; i < 100; i++) {
-				policy.call(() -> "x");
-			}
+			use(policy, 20);
 
 			policy.startStep("S2");
 
-			assertThat(policy.allowance()).isEqualTo(70);
+			// min(12, 60 − 20 − 11) = 12
+			assertThat(policy.allowance()).isEqualTo(12);
 		}
 
 		@Test
-		void developmentValuesGiveS1Eleven() {
-			KopisCallPolicy dev = newPolicy(slept, INTERVAL, DEV);
-			dev.startJob();
+		void mondayFirstDayAndTheFirstRunAreCappedAt22() {
+			for (int planned : new int[] { 20, 30, 60 }) {
+				policy.startJob(planned);
+				policy.startStep("S1");
+
+				assertThat(policy.s2Cap()).isEqualTo(22);
+				assertThat(policy.allowance()).isEqualTo(27);
+			}
+		}
+
+		@Test
+		void noPlanGivesS2NothingAndS1FortyNine() {
+			policy.startJob(0);
+			policy.startStep("S1");
+
+			assertThat(policy.s2Cap()).isZero();
+			assertThat(policy.allowance()).isEqualTo(49);
+			policy.startStep("S2");
+			assertThat(policy.allowance()).isZero();
+		}
+
+		@Test
+		void nextStartJobDecidesTheS2CapAgain() {
+			policy.startJob(0);
+			assertThat(policy.s2Cap()).isZero();
+
+			policy.startJob(1);
+
+			assertThat(policy.s2Cap()).isEqualTo(3);
+		}
+
+		@Test
+		void negativePlanIsRejected() {
+			assertThatThrownBy(() -> policy.startJob(-1)).isInstanceOf(IllegalArgumentException.class);
+		}
+
+		@Test
+		void developmentValues() {
+			KopisCallPolicy dev = newPolicy(DEV);
+			dev.startJob(10);
 			dev.startStep("S1");
 
+			assertThat(dev.s2Cap()).isEqualTo(4);
 			assertThat(dev.allowance()).isEqualTo(11);
 			assertThat(dev.perRun()).isEqualTo(20);
+
+			dev.startJob(0);
+			dev.startStep("S1");
+			assertThat(dev.allowance()).isEqualTo(15);
+		}
+
+		@Test
+		void ladderStepsOnlyChangeS1() {
+			// 上限を変える段階（05 の 3.5 の表）。式・コードは変えず、設定の値だけが変わる
+			record Rung(CallLimit limit, int usual, int monday, int none) {
+			}
+			List<Rung> rungs = List.of(new Rung(new CallLimit(150, 22, 4, 4, 3), 127, 117, 139),
+					new Rung(new CallLimit(100, 22, 4, 4, 3), 77, 67, 89), new Rung(PROD, 37, 27, 49),
+					new Rung(new CallLimit(40, 22, 4, 4, 3), 17, 7, 29), new Rung(DEV, 11, 11, 15));
+			for (Rung rung : rungs) {
+				KopisCallPolicy p = newPolicy(rung.limit());
+				int[] planned = { 10, 20, 0 };
+				int[] expected = { rung.usual(), rung.monday(), rung.none() };
+				for (int i = 0; i < planned.length; i++) {
+					p.startJob(planned[i]);
+					p.startStep("S1");
+					assertThat(p.allowance()).as("%s P=%d", rung.limit(), planned[i]).isEqualTo(expected[i]);
+				}
+			}
 		}
 
 	}
@@ -323,8 +460,9 @@ class KopisCallPolicyTest {
 
 		@BeforeEach
 		void setUp() {
-			dev = newPolicy(slept, INTERVAL, DEV);
-			dev.startJob();
+			dev = newPolicy(DEV);
+			// P = 10 → S2 は min(12, 4) = 4
+			dev.startJob(10);
 			dev.startStep("S2");
 		}
 
@@ -374,7 +512,7 @@ class KopisCallPolicyTest {
 			dev.call(() -> "2");
 			AtomicInteger attempts = new AtomicInteger();
 
-			// 3 回目の送信は割り当ての 4 回目、再試行の 1 回目が最後、2 回目は送らない
+			// 3 回目の送信は割り当ての 3 回目、再試行の 1 回目が 4 回目（最後）、2 回目は送らない
 			assertThatThrownBy(() -> dev.call(failing(attempts, new KopisRetryableException("timeout"))))
 				.isInstanceOf(KopisCallLimitException.class)
 				.hasMessage("KOPIS call limit reached in S2: 4/4 (run 4/20)");
@@ -384,9 +522,7 @@ class KopisCallPolicyTest {
 
 		@Test
 		void nextStepCallsWithItsOwnAllowance() {
-			for (int i = 0; i < 4; i++) {
-				dev.call(() -> "x");
-			}
+			use(dev, 4);
 			assertThatThrownBy(() -> dev.call(() -> "x")).isInstanceOf(KopisCallLimitException.class);
 
 			dev.startStep("S3");
@@ -402,36 +538,46 @@ class KopisCallPolicyTest {
 	@Test
 	void runTotalNeverExceedsPerRun() {
 		for (CallLimit limit : List.of(PROD, DEV)) {
-			KopisCallPolicy p = newPolicy(slept, INTERVAL, limit);
-			p.startJob();
-			for (String step : KopisCallPolicy.STEPS) {
-				p.startStep(step);
-				// 割り当てまで使い、さらに呼ぼうとする
-				while (true) {
-					try {
-						p.call(() -> "x");
-					}
-					catch (KopisCallLimitException e) {
-						break;
+			for (int planned : new int[] { 0, 10, 60 }) {
+				KopisCallPolicy p = newPolicy(limit);
+				p.startJob(planned);
+				for (String step : KopisCallPolicy.STEPS) {
+					p.startStep(step);
+					// 割り当てまで使い、さらに呼ぼうとする
+					while (true) {
+						try {
+							p.call(() -> "x");
+						}
+						catch (KopisCallLimitException e) {
+							break;
+						}
 					}
 				}
+				assertThat(p.runCalls()).as("%s P=%d", limit, planned).isEqualTo(limit.perRun());
 			}
-			assertThat(p.runCalls()).isEqualTo(limit.perRun());
 		}
 	}
 
 	@Test
 	void misconfigurationFailsAtStartup() {
-		assertThatThrownBy(() -> newPolicy(slept, INTERVAL, new CallLimit(0, 4, 2, 2, 1)))
+		assertThatThrownBy(() -> newPolicy(new CallLimit(0, 4, 2, 2, 1))).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> newPolicy(new CallLimit(20, -1, 2, 2, 1)))
 			.isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> newPolicy(slept, INTERVAL, new CallLimit(20, -1, 2, 2, 1)))
+		assertThatThrownBy(() -> newPolicy(new CallLimit(20, 4, 2, 2, -1)))
 			.isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> newPolicy(slept, INTERVAL, new CallLimit(20, 4, 2, 2, -1)))
+		assertThatThrownBy(() -> newPolicy(slept, MIN, MAX, null, random)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> newPolicy(slept, null, MAX, DEV, random)).isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("catticket.kopis.interval-min");
+		assertThatThrownBy(() -> newPolicy(slept, MIN, null, DEV, random)).isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("catticket.kopis.interval-max");
+		assertThatThrownBy(() -> newPolicy(slept, Duration.ofSeconds(-1), MAX, DEV, random))
 			.isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> newPolicy(slept, null, DEV)).isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> newPolicy(slept, Duration.ofSeconds(-1), DEV))
+		assertThatThrownBy(() -> newPolicy(slept, MIN, Duration.ofSeconds(-1), DEV, random))
 			.isInstanceOf(IllegalStateException.class);
-		assertThatThrownBy(() -> newPolicy(slept, INTERVAL, null)).isInstanceOf(IllegalStateException.class);
+		// 最大 < 最小
+		assertThatThrownBy(() -> newPolicy(slept, MAX, MIN, DEV, random)).isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("catticket.kopis.interval-max");
+		assertThatThrownBy(() -> newPolicy(slept, MIN, MAX, DEV, null)).isInstanceOf(NullPointerException.class);
 	}
 
 	@Test
@@ -442,13 +588,78 @@ class KopisCallPolicyTest {
 
 	@Test
 	void callOutsideAStepIsNotSent() {
-		KopisCallPolicy fresh = newPolicy(slept, INTERVAL, DEV);
+		KopisCallPolicy fresh = newPolicy(DEV);
 		AtomicInteger attempts = new AtomicInteger();
 
 		// 割り当てが決まる前（startStep の前）は 0 回
 		assertThatThrownBy(() -> fresh.call(failing(attempts, new IllegalStateException("must not be sent"))))
 			.isInstanceOf(KopisCallLimitException.class);
 		assertThat(attempts).hasValue(0);
+	}
+
+	/** 起動のログ（05 の 3.5 の「起動のログで確かめること」。使った上限の値をこの行で確かめる） */
+	@Nested
+	class StartupLog {
+
+		private final Logger logger = (Logger) LoggerFactory.getLogger(KopisCallPolicy.class);
+
+		private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+
+		@BeforeEach
+		void attach() {
+			appender.start();
+			logger.addAppender(appender);
+		}
+
+		@AfterEach
+		void detach() {
+			logger.detachAppender(appender);
+		}
+
+		private List<String> messages(Level level) {
+			return appender.list.stream()
+				.filter(e -> e.getLevel() == level)
+				.map(ILoggingEvent::getFormattedMessage)
+				.toList();
+		}
+
+		@Test
+		void infoShowsTheIntervalsRetryWaitsAndAllFiveLimits() {
+			newPolicy(new CallLimit(40, 22, 4, 4, 3));
+
+			assertThat(messages(Level.INFO)).containsExactly("KOPIS calls: interval=PT15S-PT30S (random), "
+					+ "retry waits=[PT30S, PT1M], per-run=40, S2 up to 22 (planned + 2), S3=4, S4=4, S6=3");
+			assertThat(messages(Level.WARN)).isEmpty();
+		}
+
+		@Test
+		void twentyWithAllFiveValuesDoesNotWarn() {
+			newPolicy(DEV);
+
+			assertThat(messages(Level.INFO)).singleElement()
+				.asString()
+				.contains("per-run=20, S2 up to 4 (planned + 2), S3=2, S4=2, S6=1");
+			assertThat(messages(Level.WARN)).isEmpty();
+		}
+
+		@Test
+		void twentyWithTheProductionStepLimitsWarns() {
+			// 20 の段で per-run だけを渡した（s2〜s6 が本番の値のまま）。後ろの上限の和 33 ≥ 20
+			newPolicy(new CallLimit(20, 22, 4, 4, 3));
+
+			assertThat(messages(Level.WARN)).singleElement().asString().contains("leave nothing for S1");
+		}
+
+		@Test
+		void startJobLogsThePlanAndTheS1Allowance() {
+			KopisCallPolicy p = newPolicy(PROD);
+			appender.list.clear();
+
+			p.startJob(10);
+
+			assertThat(messages(Level.INFO)).containsExactly("KOPIS run: S2 planned=10, S2 cap=12, S1 up to 37");
+		}
+
 	}
 
 }

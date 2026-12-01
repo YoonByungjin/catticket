@@ -18,18 +18,24 @@ public record CatticketProperties(String publicBaseUrl, Scheduler scheduler, Kop
 	}
 
 	/**
-	 * @param interval  送信ごとの間隔（05 の 3.5。7 秒）
-	 * @param callLimit 1回の実行の送信の上限（05 の 3.5）。application.yml は開発の値、application-prod.yml は本番の値
+	 * @param intervalMin 送信ごとの間隔の最小（05 の 3.5。15 秒）。間隔は最小〜最大の一様な無作為
+	 * @param intervalMax 送信ごとの間隔の最大（05 の 3.5。30 秒）。再試行の待ちもこれより短くしない
+	 * @param callLimit   1回の実行の送信の上限（05 の 3.5）。application.yml は開発の値、application-prod.yml は本番の値
 	 */
-	public record Kopis(String baseUrl, String apiKey, Duration interval, CallLimit callLimit) {
+	public record Kopis(String baseUrl, String apiKey, Duration intervalMin, Duration intervalMax,
+			CallLimit callLimit) {
 
 		// toString でキーをログに出さない
 		@Override
 		public String toString() {
-			return "Kopis[baseUrl=" + baseUrl + ", interval=" + interval + ", callLimit=" + callLimit + "]";
+			return "Kopis[baseUrl=" + baseUrl + ", intervalMin=" + intervalMin + ", intervalMax=" + intervalMax
+					+ ", callLimit=" + callLimit + "]";
 		}
 
-		/** 1回の実行の上限（perRun）と、S1 より後ろのステップごとの上限（05 の 3.5。S1 は残り） */
+		/**
+		 * 1回の実行の上限（perRun）と、S1 より後ろのステップごとの上限（05 の 3.5。S1 は残り）。
+		 * s2 は S2 の上限の最大で、実際の上限は実行ごとに min(その日の計画 + 2, s2)（計画 0 なら 0）
+		 */
 		public record CallLimit(int perRun, int s2, int s3, int s4, int s6) {
 		}
 

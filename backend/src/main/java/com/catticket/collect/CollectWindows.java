@@ -11,12 +11,12 @@ import com.catticket.common.display.Period;
 
 /**
  * S1・S3 の収集の窓（05 の 3.3）。Spring に依存しない。
- * 窓は今日から 180 日後まで（両端を含む）で、KOPIS の1回の照会の上限 31 日ずつに分ける（6 区間）。
+ * 窓は今日から 60 日後まで（両端を含む）で、KOPIS の1回の照会の上限 31 日ずつに分ける（2 区間）。
  */
 public final class CollectWindows {
 
-	/** 窓の末日 = 今日 + この日数（ADR 0008 2.） */
-	static final int WINDOW_DAYS = 180;
+	/** 窓の末日 = 今日 + この日数（ADR 0019 の決定1。2026-11-30 に 180 から変えた） */
+	static final int WINDOW_DAYS = 60;
 
 	/** 1回の照会の日数（両端を含む。KOPIS の上限） */
 	static final int SEGMENT_DAYS = 31;
@@ -24,7 +24,7 @@ public final class CollectWindows {
 	private CollectWindows() {
 	}
 
-	/** 今日から 180 日後までの 6 区間（S3 も同じ窓を使う。05 の 3.2） */
+	/** 今日から 60 日後までの 2 区間（S3 も同じ窓を使う。05 の 3.2） */
 	public static List<Period> window(LocalDate today) {
 		return segments(today, windowEnd(today));
 	}
@@ -37,7 +37,7 @@ public final class CollectWindows {
 	 * S1 の計画（05 の 3.3 の 2.・3.）。
 	 * <ul>
 	 * <li>前回の成功がない（または窓の末日の記録がない）: すべての区間を afterdate なし</li>
-	 * <li>2回目以降: (a) すべての区間を afterdate = 前回の成功の日（基準日）の前日、(b) 前回の窓の末日の翌日〜今日 + 180 日を afterdate なし</li>
+	 * <li>2回目以降: (a) すべての区間を afterdate = 前回の成功の日（基準日）の前日、(b) 前回の窓の末日の翌日〜今日 + 60 日を afterdate なし</li>
 	 * </ul>
 	 */
 	public static CollectPlan plan(LocalDate today, Optional<LastS1> lastSuccess) {

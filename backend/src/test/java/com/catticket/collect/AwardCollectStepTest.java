@@ -65,9 +65,9 @@ class AwardCollectStepTest {
 
 		StepResult result = step.run(CTX, seen);
 
-		// 6 区間 + 1 区間目の 2 ページ目
-		verify(client, times(7)).awards(any(), any(), anyInt());
-		verify(client).awards(LocalDate.of(2027, 4, 28), LocalDate.of(2027, 5, 23), 1);
+		// 2 区間（窓 60 日）+ 1 区間目の 2 ページ目
+		verify(client, times(3)).awards(any(), any(), anyInt());
+		verify(client).awards(LocalDate.of(2026, 12, 25), LocalDate.of(2027, 1, 23), 1);
 		// 1回の照会の結果ごとに UPDATE（空のページでは呼ばない）
 		verify(mapper, times(2)).markAwarded(anyCollection(), eq(NOW));
 		assertThat(seen).hasSize(101).contains("PF0", "PFA");
@@ -79,7 +79,7 @@ class AwardCollectStepTest {
 	@Test
 	void failedRangeFailsTheStepAndContinues() {
 		when(client.awards(TODAY, LocalDate.of(2026, 12, 24), 1)).thenThrow(new KopisRetryableException("timeout"));
-		when(client.awards(LocalDate.of(2026, 12, 25), LocalDate.of(2027, 1, 24), 1))
+		when(client.awards(LocalDate.of(2026, 12, 25), LocalDate.of(2027, 1, 23), 1))
 			.thenReturn(new KopisPage<>(List.of(new KopisAwardItem("PFA"))));
 
 		StepResult result = step.run(CTX, seen);

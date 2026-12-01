@@ -18,8 +18,9 @@ public final class RankingPeriods {
 	}
 
 	/**
-	 * S2 が照会する 6 つの期間（06 の 4.9）。今日から見た現在の期間（直近の終わった期間）と直前の期間を、
-	 * 日次（前日・前々日）→ 週次（先週・その前の週）→ 月次（先月・先々月）の順で返す。
+	 * S2 が照会する 6 つの期間（05 の 3.4、06 の 4.9）。今日から見た現在の期間（直近の終わった期間）を先に
+	 * （前日 → 先週 → 先月）、直前の期間を後に（前々日 → その前の週 → 先々月）返す。
+	 * 上限で途中で止まったとき、人気順位（F-29）に出る現在の期間を先にそろえるため。
 	 */
 	public static List<RankingTarget> collectTargets(LocalDate today) {
 		LocalDate yesterday = today.minusDays(1);
@@ -28,10 +29,10 @@ public final class RankingPeriods {
 		LocalDate thisMonth = today.withDayOfMonth(1);
 		LocalDate lastMonth = thisMonth.minusMonths(1);
 		return List.of(new RankingTarget(PeriodType.DAILY, day(yesterday)),
-				new RankingTarget(PeriodType.DAILY, day(yesterday.minusDays(1))),
 				new RankingTarget(PeriodType.WEEKLY, week(lastWeek)),
-				new RankingTarget(PeriodType.WEEKLY, week(lastWeek.minusWeeks(1))),
 				new RankingTarget(PeriodType.MONTHLY, month(lastMonth)),
+				new RankingTarget(PeriodType.DAILY, day(yesterday.minusDays(1))),
+				new RankingTarget(PeriodType.WEEKLY, week(lastWeek.minusWeeks(1))),
 				new RankingTarget(PeriodType.MONTHLY, month(lastMonth.minusMonths(1))));
 	}
 

@@ -57,11 +57,14 @@ catticket:
   kopis:
     base-url: http://www.kopis.or.kr/openApi/restful
     api-key: ${KOPIS_API_KEY:}
-    # 送信ごとの間隔（05 の 3.5）。根拠なく短くしない
-    interval: 7s
+    # 送信ごとに 15〜30 秒の一様な無作為（05 の 3.5）。決まった間隔はボットに見えうるため。
+    # 根拠なく短くしない。再試行の待ちもこの最大より短くしない
+    interval-min: 15s
+    interval-max: 30s
     # 1回の実行の送信の上限（05 の 3.5）。ここは開発の値（既定）。本番は application-prod.yml
     call-limit:
       per-run: 20
+      # S2 の上限の最大。実際は min(その日の計画 + 2, この値)（計画 0 なら 0）
       s2: 4
       s3: 2
       s4: 2

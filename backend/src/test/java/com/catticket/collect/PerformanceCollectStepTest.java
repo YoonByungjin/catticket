@@ -90,7 +90,7 @@ class PerformanceCollectStepTest {
 	}
 
 	@Test
-	void firstRunListsSixRangesWithoutAfterDateAndRecordsWindowEnd() {
+	void firstRunListsTwoRangesWithoutAfterDateAndRecordsWindowEnd() {
 		LocalDate firstEnd = LocalDate.of(2026, 12, 24);
 		// 1 区間目: 100 件ちょうど → 次のページ → 最後のページ。2 区間目にも同じ公演がある
 		when(client.listPerformances(TODAY, firstEnd, null, 1)).thenReturn(fullPage(0));
@@ -99,18 +99,18 @@ class PerformanceCollectStepTest {
 
 		StepResult result = step.run(CTX);
 
-		verify(client, times(7)).listPerformances(any(), any(), isNull(), anyInt());
+		verify(client, times(3)).listPerformances(any(), any(), isNull(), anyInt());
 		verify(client, never()).listPerformances(TODAY, firstEnd, null, 3);
 		// 区間をまたいだ同じ公演は 1 回だけ取り込む
 		verify(importer, times(103)).importOne(anyString(), eq(false), eq(NOW), any(), any());
 		verify(importer, times(1)).importOne(eq("PFB"), anyBoolean(), any(), any(), any());
 		assertThat(result.success()).isTrue();
-		assertThat(result.windowEndDate()).isEqualTo(LocalDate.of(2027, 5, 23));
+		assertThat(result.windowEndDate()).isEqualTo(LocalDate.of(2027, 1, 23));
 		// 前の S1 がないので基準日は今日
 		assertThat(result.collectBaseDate()).isEqualTo(TODAY);
 		assertThat(result.processedCount()).isEqualTo(103);
-		assertThat(result.summary().get("ranges")).isEqualTo(6);
-		assertThat(result.summary().get("pages")).isEqualTo(7);
+		assertThat(result.summary().get("ranges")).isEqualTo(2);
+		assertThat(result.summary().get("pages")).isEqualTo(3);
 		assertThat(result.summary().get("listed")).isEqualTo(103);
 	}
 
@@ -234,7 +234,7 @@ class PerformanceCollectStepTest {
 		StepResult result = step.run(ctx);
 
 		assertThat(result.success()).isTrue();
-		assertThat(result.windowEndDate()).isEqualTo(today.plusDays(180));
+		assertThat(result.windowEndDate()).isEqualTo(today.plusDays(60));
 		assertThat(result.collectBaseDate()).isEqualTo(LocalDate.of(2026, 11, 25));
 	}
 
@@ -252,15 +252,15 @@ class PerformanceCollectStepTest {
 	@Test
 	void laterRunUsesAfterDateAndNewDays() {
 		when(batchRunMapper.findLastSuccessfulS1())
-			.thenReturn(Optional.of(new LastS1(TODAY.minusDays(1), TODAY.minusDays(1).plusDays(180))));
+			.thenReturn(Optional.of(new LastS1(TODAY.minusDays(1), TODAY.minusDays(1).plusDays(60))));
 
 		StepResult result = step.run(CTX);
 
-		// (a) 6 区間は afterdate = 前回の成功の日の前日、(b) 新しく窓に入った 1 日は afterdate なし
-		verify(client, times(6)).listPerformances(any(), any(), eq(TODAY.minusDays(2)), eq(1));
-		verify(client).listPerformances(LocalDate.of(2027, 5, 23), LocalDate.of(2027, 5, 23), null, 1);
+		// (a) 2 区間は afterdate = 前回の成功の日の前日、(b) 新しく窓に入った 1 日は afterdate なし
+		verify(client, times(2)).listPerformances(any(), any(), eq(TODAY.minusDays(2)), eq(1));
+		verify(client).listPerformances(LocalDate.of(2027, 1, 23), LocalDate.of(2027, 1, 23), null, 1);
 		assertThat(result.success()).isTrue();
-		assertThat(result.windowEndDate()).isEqualTo(LocalDate.of(2027, 5, 23));
+		assertThat(result.windowEndDate()).isEqualTo(LocalDate.of(2027, 1, 23));
 	}
 
 	@Test
@@ -272,13 +272,13 @@ class PerformanceCollectStepTest {
 		StepResult result = step.run(CTX);
 
 		// ほかの区間も読み、読めた公演は保存する
-		verify(client, times(6)).listPerformances(any(), any(), isNull(), eq(1));
+		verify(client, times(2)).listPerformances(any(), any(), isNull(), eq(1));
 		verify(importer).importOne(eq("PFA"), anyBoolean(), any(), any(), any());
 		assertThat(result.success()).isFalse();
 		assertThat(result.windowEndDate()).isNull();
 		assertThat(result.collectBaseDate()).isEqualTo(TODAY);
 		assertThat(result.processedCount()).isEqualTo(1);
-		assertThat(result.errorMessage()).isEqualTo("1 failed; first: range 2026-12-25~2027-01-24 page 1: "
+		assertThat(result.errorMessage()).isEqualTo("1 failed; first: range 2026-12-25~2027-01-23 page 1: "
 				+ "KopisRetryableException: KOPIS pblprfr unexpected response: no row element");
 		assertThat(result.summary().get("failed")).isEqualTo(1);
 	}
@@ -317,7 +317,7 @@ class PerformanceCollectStepTest {
 
 		assertThat(result.success()).isTrue();
 		assertThat(result.processedCount()).isZero();
-		assertThat(result.windowEndDate()).isEqualTo(LocalDate.of(2027, 5, 23));
+		assertThat(result.windowEndDate()).isEqualTo(LocalDate.of(2027, 1, 23));
 		assertThat(result.summary().get("listed")).isZero();
 		// 公演がなければ収集済みの確認もしない
 		verify(collectMapper, never()).findKopisIdsCollectedSince(anyCollection(), any());

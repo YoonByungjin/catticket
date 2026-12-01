@@ -46,7 +46,8 @@ class KopisCallLimitConfigTest {
 	void defaultIsTheDevelopmentLimit() throws IOException {
 		Kopis kopis = bind("application.yml");
 
-		assertThat(kopis.interval()).isEqualTo(Duration.ofSeconds(7));
+		assertThat(kopis.intervalMin()).isEqualTo(Duration.ofSeconds(15));
+		assertThat(kopis.intervalMax()).isEqualTo(Duration.ofSeconds(30));
 		assertThat(kopis.callLimit()).isEqualTo(new CallLimit(20, 4, 2, 2, 1));
 	}
 
@@ -54,8 +55,10 @@ class KopisCallLimitConfigTest {
 	void prodProfileIsTheProductionLimit() throws IOException {
 		Kopis kopis = bind("application.yml", "application-prod.yml");
 
-		assertThat(kopis.interval()).isEqualTo(Duration.ofSeconds(7));
-		assertThat(kopis.callLimit()).isEqualTo(new CallLimit(300, 70, 10, 30, 5));
+		// 間隔は本番も開発も同じ
+		assertThat(kopis.intervalMin()).isEqualTo(Duration.ofSeconds(15));
+		assertThat(kopis.intervalMax()).isEqualTo(Duration.ofSeconds(30));
+		assertThat(kopis.callLimit()).isEqualTo(new CallLimit(60, 22, 4, 4, 3));
 		// 本番の設定は上限だけを変える
 		assertThat(kopis.baseUrl()).isEqualTo("http://www.kopis.or.kr/openApi/restful");
 	}

@@ -7,7 +7,8 @@
 <mapper namespace="com.catticket.common.db.SharedSql">
 
   <!--
-    公開中の公演（03 の 1.6）: 非表示でない、かつ終了日 >= 今日、かつ開始日 <= 今日 + 180 日、かつソウル。
+    公開中の公演（03 の 1.6）: 非表示でない、かつ終了日 >= 今日、かつ開始日 <= 今日 + 60 日、かつソウル。
+    60 日は収集の範囲（05 の 3.3）と同じ（ADR 0019 の決定1。2026-11-30 に 180 日から変えた）。
     前提: ビュー performance_effective を別名 pe で FROM に置き、パラメーター today（LocalDate。Asia/Seoul の今日）を渡す。
     NOW()・CURRENT_DATE は使わない（テストで Clock を替えられるように。06 の 3.1）。
   -->
@@ -15,7 +16,7 @@
     pe.is_hidden = FALSE
     AND pe.is_seoul = TRUE
     AND pe.end_date &gt;= #{today}
-    AND pe.start_date &lt;= DATE_ADD(#{today}, INTERVAL 180 DAY)
+    AND pe.start_date &lt;= DATE_ADD(#{today}, INTERVAL 60 DAY)
   </sql>
 
   <!--

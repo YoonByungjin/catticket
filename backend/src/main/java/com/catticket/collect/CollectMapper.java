@@ -17,6 +17,7 @@ import com.catticket.collect.row.RankingCollectionKey;
 import com.catticket.collect.row.RankingEntryInsert;
 import com.catticket.collect.row.VenueValues;
 import com.catticket.common.display.Period;
+import com.catticket.ranking.RankingTarget;
 
 /**
  * B-01 の S1〜S4・S6 の保存（mapper/collect/CollectMapper.xml。06 の 4.9）。
@@ -51,6 +52,17 @@ public interface CollectMapper {
 	 */
 	Set<String> findKopisIdsCollectedSince(@Param("kopisIds") Collection<String> kopisIds,
 			@Param("since") LocalDateTime since);
+
+	/**
+	 * 対象の期間（期間の種類・期間の初日）の収集の完了の記録がある組（S2 の計画。05 の 3.4）。targets が空なら呼ばない
+	 */
+	List<RankingCollectionKey> findCompletedCollectionKeys(@Param("targets") List<RankingTarget> targets);
+
+	/**
+	 * 対象の期間の順位の行の公演 ID（S4 の入力。05 の 3.4 の「S4 に渡す公演 ID」）。重複なく、
+	 * targets の順 → 順位の小さい順 → 公演 ID の順（同じ公演は最も前の位置）。targets が空なら呼ばない
+	 */
+	List<String> findRankingKopisIds(@Param("targets") List<RankingTarget> targets);
 
 	Optional<Long> findCollectionId(RankingCollectionKey key);
 
