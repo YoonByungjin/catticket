@@ -1,9 +1,9 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { App } from './app';
 import { routes } from './app.routes';
 import { AuthMeResponse } from './core/api/api.types';
@@ -21,6 +21,8 @@ describe('App shell and routes', () => {
         provideRouter(routes, withComponentInputBinding()),
         { provide: ViewportService, useValue: { handset } },
         { provide: BROWSER_STORAGE, useValue: null },
+        provideHttpClient(),
+        provideHttpClientTesting(),
       ],
     });
   });
@@ -37,7 +39,6 @@ describe('App shell and routes', () => {
   // 02 の 2. 画面一覧の URL
   const screens: [string, string][] = [
     ['/performances/PF123456', 'SC-02'],
-    ['/rankings', 'SC-03'],
     ['/login', 'SC-04'],
     ['/signup', 'SC-05'],
     ['/signup/verify', 'SC-06'],
@@ -61,8 +62,6 @@ describe('App shell and routes', () => {
   it('lazy-loads SC-01 at / and asks API-07 for the map key only there', async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
         // Google へ通信しない（ADR 0018 決定4）
         { provide: GoogleMapsApi, useValue: { load: vi.fn(), onAuthFailure: vi.fn() } },
       ],
@@ -77,6 +76,21 @@ describe('App shell and routes', () => {
     await harness.fixture.whenStable();
     expect(harness.routeNativeElement?.querySelector('.ct-map-message')).not.toBeNull();
     http.verify();
+  });
+
+  it('lazy-loads SC-03 at /rankings (Issue #40 decision)', async () => {
+    const route = routes.find((r) => r.path === 'rankings');
+    expect(route?.loadComponent).toBeDefined();
+    expect(route?.component).toBeUndefined();
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/rankings');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe(
+      '인기·트렌드',
+    );
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.url === '/api/rankings')
+      .flush({ periodType: 'WEEKLY', genre: 'ALL', period: null, items: [] });
   });
 
   it('routes an unknown URL to SC-99 (page not found)', async () => {
@@ -101,7 +115,7 @@ describe('App shell and routes', () => {
     expect(items).toEqual(['지도', '인기·트렌드', '로그인', '회원가입']);
     expect(el.querySelector('.ct-menu-button')?.getAttribute('aria-expanded')).toBe('true');
 
-    await TestBed.inject(Router).navigateByUrl('/rankings');
+    await TestBed.inject(Router).navigateByUrl('/login');
     await fixture.whenStable();
     expect(el.querySelector('.ct-menu-button')?.getAttribute('aria-expanded')).toBe('false');
   });
@@ -146,7 +160,7 @@ describe('App shell and routes', () => {
       (el.querySelector('.ct-menu-button') as HTMLButtonElement).click();
       await fixture.whenStable();
       await new Promise((resolve) => setTimeout(resolve, gapMs));
-      await TestBed.inject(Router).navigateByUrl('/rankings');
+      await TestBed.inject(Router).navigateByUrl('/login');
       await fixture.whenStable();
       // 遅れて届く通知をすべて流してから確かめる
       await new Promise((resolve) => setTimeout(resolve, 20));
