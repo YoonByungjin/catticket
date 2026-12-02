@@ -9,7 +9,7 @@
 // 変化の表示の下に現在の順位を縦に置く
 .ct-row__marker {
   display: flex;
-  flex: 0 0 48px;
+  flex: 0 0 rankings-common.$rank-column-width;
   flex-direction: column;
   align-items: center;
   gap: 4px;

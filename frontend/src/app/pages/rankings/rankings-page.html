@@ -7,7 +7,12 @@
     [selectedIndex]="selectedTabIndex()"
     (selectedIndexChange)="selectTabIndex($event)"
   >
-    <mat-tab [label]="'rankings.tab.ranking' | translate">
+    <!-- タブには短い名前、読み上げ（タブとタブの中身の名前）には長い名前（02 の SC-03、決定 R2-3）。
+         長い名前は短い名前を含むので、見えている名前で音声操作できる -->
+    <mat-tab
+      [label]="'rankings.tabShort.ranking' | translate"
+      [aria-label]="'rankings.tab.ranking' | translate"
+    >
       <ng-template matTabContent>
         <div class="ct-tab">
           <app-ranking-filters
@@ -22,7 +27,10 @@
     </mat-tab>
 
     <!-- 人気急上昇は人気順位と同じ期間・ジャンルの選び方・同じ値（02 の SC-03） -->
-    <mat-tab [label]="'rankings.tab.rising' | translate">
+    <mat-tab
+      [label]="'rankings.tabShort.rising' | translate"
+      [aria-label]="'rankings.tab.rising' | translate"
+    >
       <ng-template matTabContent>
         <div class="ct-tab">
           <app-ranking-filters
@@ -37,7 +45,10 @@
     </mat-tab>
 
     <!-- ジャンル別トレンドは期間・ジャンルの選択を出さない（02 の SC-03。API-22 は条件を受け取らない） -->
-    <mat-tab [label]="'rankings.tab.trend' | translate">
+    <mat-tab
+      [label]="'rankings.tabShort.trend' | translate"
+      [aria-label]="'rankings.tab.trend' | translate"
+    >
       <ng-template matTabContent>
         <div class="ct-tab">
           <app-trend-tab />
