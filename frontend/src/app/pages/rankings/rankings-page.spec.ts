@@ -13,7 +13,7 @@ import { LanguageService, RELOAD_PAGE } from '../../core/i18n/language.service';
 import { BROWSER_STORAGE } from '../../core/storage/safe-storage';
 import { HANDSET_MEDIA_QUERY, ViewportService } from '../../core/viewport/viewport.service';
 import { RankingsPage } from './rankings-page';
-import { RankingResponse } from './ranking.types';
+import { GenreTrendResponse, RankingResponse, RisingResponse } from './ranking.types';
 
 function performance(id: string, title: string): PerformanceSummary {
   return {
@@ -43,7 +43,22 @@ const WEEKLY: RankingResponse = {
   ],
 };
 
-describe('RankingsPage (SC-03 popularity ranking tab)', () => {
+const RISING: RisingResponse = {
+  periodType: 'WEEKLY',
+  genre: 'ALL',
+  availability: 'AVAILABLE',
+  currentPeriod: { start: '2026-10-26', end: '2026-11-01' },
+  previousPeriod: { start: '2026-10-19', end: '2026-10-25' },
+  items: [{ rank: 2, movement: 'UP', rise: 3, performance: performance('PF000002', '레미제라블') }],
+};
+
+const TREND: GenreTrendResponse = {
+  period: { start: '2026-10-06', end: '2026-11-04' },
+  basis: 'SEOUL',
+  items: [{ genre: 'GGGA', bookingCount: 100, share: 41.2 }],
+};
+
+describe('RankingsPage (SC-03)', () => {
   const handset = signal(false);
   let http: HttpTestingController;
 
@@ -69,6 +84,23 @@ describe('RankingsPage (SC-03 popularity ranking tab)', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url);
     return harness;
+  }
+
+  function expectRising(period: string, genre: string, lang = 'ko'): TestRequest {
+    return http.expectOne(
+      (r) =>
+        r.url === '/api/rankings/rising' &&
+        r.params.get('period') === period &&
+        r.params.get('genre') === genre &&
+        r.params.get('lang') === lang,
+    );
+  }
+
+  function clickTab(el: HTMLElement, label: string): void {
+    const tab = Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]')).find(
+      (t) => t.textContent?.trim() === label,
+    );
+    tab?.click();
   }
 
   function expectRanking(period: string, genre: string, lang = 'ko'): TestRequest {
@@ -102,12 +134,13 @@ describe('RankingsPage (SC-03 popularity ranking tab)', () => {
       n.textContent?.replace(/\s+/g, ' ').trim(),
     );
 
-  it('shows only the popularity ranking tab (rising and trend tabs are hidden)', async () => {
+  it('shows the three tabs and selects the popularity ranking tab by default', async () => {
     const harness = await open();
     expectRanking('weekly', 'ALL').flush(WEEKLY);
     const el = await settle(harness);
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('인기·트렌드');
-    expect(texts(el, '[role="tab"]')).toEqual(['인기 순위']);
+    expect(texts(el, '[role="tab"]')).toEqual(['인기 순위', '인기 급상승', '장르별 트렌드']);
+    expect(texts(el, '[role="tab"][aria-selected="true"]')).toEqual(['인기 순위']);
   });
 
   it('shows skeletons while loading (02 3.6, 07 4.3)', async () => {
@@ -156,10 +189,17 @@ describe('RankingsPage (SC-03 popularity ranking tab)', () => {
   });
 
   it('treats unknown query values as the defaults', async () => {
-    const harness = await open('/rankings?tab=rising&period=yearly&genre=XXXX');
+    const harness = await open('/rankings?tab=popular&period=yearly&genre=XXXX');
     expectRanking('weekly', 'ALL').flush(WEEKLY);
     const el = await settle(harness);
-    expect(texts(el, '[role="tab"]')).toEqual(['인기 순위']);
+    expect(texts(el, '[role="tab"][aria-selected="true"]')).toEqual(['인기 순위']);
+  });
+
+  it('treats an empty tab value as the ranking tab', async () => {
+    const harness = await open('/rankings?tab=');
+    expectRanking('weekly', 'ALL').flush(WEEKLY);
+    const el = await settle(harness);
+    expect(texts(el, '[role="tab"][aria-selected="true"]')).toEqual(['인기 순위']);
   });
 
   it('changes the period from the toggle and keeps it in the URL', async () => {
@@ -275,7 +315,7 @@ describe('RankingsPage (SC-03 popularity ranking tab)', () => {
     const el = await settle(harness);
 
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('人気・トレンド');
-    expect(texts(el, '[role="tab"]')).toEqual(['人気順位']);
+    expect(texts(el, '[role="tab"]')).toEqual(['人気順位', '人気急上昇', 'ジャンル別トレンド']);
     expect(texts(el, 'mat-button-toggle')).toEqual(['日次', '週次', '月次']);
     expect(el.querySelector('mat-button-toggle-group')?.getAttribute('aria-label')).toBe('期間');
     expect(texts(el, 'mat-chip-option')[0]).toBe('全体');
@@ -323,5 +363,95 @@ describe('RankingsPage (SC-03 popularity ranking tab)', () => {
       );
     expect(rules.length).toBe(1);
     expect(rules[0].style.maxWidth).toBe('640px');
+  });
+
+  describe('rising and trend tabs (Issue #52)', () => {
+    it('opens the rising tab from tab=rising and calls only API-21', async () => {
+      const harness = await open('/rankings?tab=rising&period=monthly&genre=GGGA');
+      expectRising('monthly', 'GGGA').flush(RISING);
+      const el = await settle(harness);
+
+      http.expectNone((r) => r.url === '/api/rankings' || r.url === '/api/genre-trends');
+      expect(texts(el, '[role="tab"][aria-selected="true"]')).toEqual(['인기 급상승']);
+      // 人気順位と同じ期間・ジャンルの選び方と値
+      expect(
+        el.querySelector('mat-button-toggle.mat-button-toggle-checked')?.textContent?.trim(),
+      ).toBe('월간');
+      expect(texts(el, 'mat-chip-option.mat-mdc-chip-selected')).toEqual(['뮤지컬']);
+      expect(texts(el, '.ct-movement')).toEqual(['▲3']);
+    });
+
+    it('opens the trend tab from tab=trend without the period and genre selection', async () => {
+      const harness = await open('/rankings?tab=trend&period=daily&genre=AAAA');
+      http.expectOne('/api/genre-trends').flush(TREND);
+      const el = await settle(harness);
+
+      expect(texts(el, '[role="tab"][aria-selected="true"]')).toEqual(['장르별 트렌드']);
+      expect(el.querySelector('mat-button-toggle-group')).toBeNull();
+      expect(el.querySelector('mat-chip-listbox, mat-select')).toBeNull();
+      expect(texts(el, '.ct-basis__label')).toEqual(['서울 기준']);
+      expect(texts(el, '.ct-trend__share')).toEqual(['41.2%']);
+    });
+
+    it('keeps period and genre in the URL when switching tabs (02 SC-03)', async () => {
+      const harness = await open('/rankings?period=daily&genre=AAAA');
+      expectRanking('daily', 'AAAA').flush(WEEKLY);
+      let el = await settle(harness);
+      const router = TestBed.inject(Router);
+
+      clickTab(el, '인기 급상승');
+      (await vi.waitFor(() => expectRising('daily', 'AAAA'))).flush(RISING);
+      expect(router.url).toBe('/rankings?tab=rising&period=daily&genre=AAAA');
+      el = await settle(harness);
+      expect(texts(el, '[role="tab"][aria-selected="true"]')).toEqual(['인기 급상승']);
+
+      clickTab(el, '장르별 트렌드');
+      (await vi.waitFor(() => http.expectOne('/api/genre-trends'))).flush(TREND);
+      expect(router.url).toBe('/rankings?tab=trend&period=daily&genre=AAAA');
+      el = await settle(harness);
+
+      // トレンドから戻っても同じ選択で表示する
+      clickTab(el, '인기 순위');
+      (await nextRequest('daily', 'AAAA')).flush(WEEKLY);
+      expect(router.url).toBe('/rankings?tab=ranking&period=daily&genre=AAAA');
+      el = await settle(harness);
+      expect(
+        el.querySelector('mat-button-toggle.mat-button-toggle-checked')?.textContent?.trim(),
+      ).toBe('일간');
+    });
+
+    it('writes the defaults for unknown period and genre when switching tabs', async () => {
+      const harness = await open('/rankings?period=yearly&genre=XXXX');
+      expectRanking('weekly', 'ALL').flush(WEEKLY);
+      const el = await settle(harness);
+
+      clickTab(el, '장르별 트렌드');
+      (await vi.waitFor(() => http.expectOne('/api/genre-trends'))).flush(TREND);
+      expect(TestBed.inject(Router).url).toBe('/rankings?tab=trend&period=weekly&genre=ALL');
+    });
+
+    it('keeps tab=rising when the period changes on the rising tab', async () => {
+      const harness = await open('/rankings?tab=rising');
+      expectRising('weekly', 'ALL').flush(RISING);
+      const el = await settle(harness);
+
+      el.querySelectorAll<HTMLButtonElement>('mat-button-toggle button')[2].click();
+      (await vi.waitFor(() => expectRising('monthly', 'ALL'))).flush(RISING);
+      expect(TestBed.inject(Router).url).toBe('/rankings?tab=rising&period=monthly&genre=ALL');
+    });
+
+    it('follows the URL when it changes the tab (back button) without navigating again', async () => {
+      const harness = await open('/rankings?tab=rising&period=weekly&genre=ALL');
+      expectRising('weekly', 'ALL').flush(RISING);
+      await settle(harness);
+
+      await harness.navigateByUrl('/rankings?tab=ranking&period=weekly&genre=ALL');
+      // タブの中身は選択が変わった後に作られるので、リクエストが出るまで待つ
+      harness.fixture.detectChanges();
+      (await nextRequest('weekly', 'ALL')).flush(WEEKLY);
+      const el = await settle(harness);
+      expect(texts(el, '[role="tab"][aria-selected="true"]')).toEqual(['인기 순위']);
+      expect(TestBed.inject(Router).url).toBe('/rankings?tab=ranking&period=weekly&genre=ALL');
+    });
   });
 });

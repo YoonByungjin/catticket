@@ -1,0 +1,23 @@
+@use '../../../../theme/breakpoints' as bp;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ct-period {
+  align-self: flex-start;
+
+  @media #{bp.$handset} {
+    align-self: stretch;
+  }
+}
+
+.ct-period__option {
+  flex: 1 1 0;
+}
+
+.ct-genre-select {
+  width: 100%;
+}

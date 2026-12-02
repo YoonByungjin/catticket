@@ -1,0 +1,71 @@
+@if (currentPeriod(); as current) {
+  <!-- 07 の 4.6: 現在の期間と比べる期間の集計期間を2行で -->
+  <div class="ct-periods">
+    <p class="ct-aggregation">
+      {{ 'rankings.aggregationPeriod' | translate }}
+      <app-date-range [start]="current.start" [end]="current.end" />
+    </p>
+    @if (previousPeriod(); as previous) {
+      <p class="ct-aggregation ct-aggregation--previous">
+        {{ 'rankings.rising.previousPeriod' | translate }}
+        <app-date-range [start]="previous.start" [end]="previous.end" />
+      </p>
+    }
+  </div>
+}
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="ct-list" aria-busy="true">
+      @for (n of [1, 2, 3]; track n) {
+        <div class="ct-skeleton"></div>
+      }
+    </div>
+  }
+  @case ('error') {
+    <div class="ct-message">
+      <p class="ct-message__text ct-message__text--error">
+        {{ 'state.loadError' | translate }}
+      </p>
+      <button mat-stroked-button type="button" (click)="reload()">
+        {{ 'state.reload' | translate }}
+      </button>
+    </div>
+  }
+  @case ('empty') {
+    <div class="ct-message">
+      <p class="ct-message__text">{{ 'rankings.empty' | translate }}</p>
+    </div>
+  }
+  @case ('noPrevious') {
+    <!-- P-17: 「空」と同じ見た目。ボタンは置かない（07 の 4.6） -->
+    <div class="ct-message">
+      <p class="ct-message__text">{{ noPreviousMessage() }}</p>
+    </div>
+  }
+  @case ('ready') {
+    <ol class="ct-list">
+      @for (item of items(); track item.rank) {
+        @let move = movement(item);
+        <li class="ct-row">
+          <!-- 02 の SC-03 の並び: 「NEW」・「▲上昇幅」・「-」→ 現在の順位 → カード -->
+          <div class="ct-row__marker">
+            <!-- 「-」は記号だけでは伝わらないので読み上げの名前を付ける（02 の SC-03）。
+                 名前を付けられるよう role="img" にする（ただの span には aria-label が効かない） -->
+            <span
+              [class]="'ct-movement ct-movement--' + move.kind"
+              [attr.role]="move.label ? 'img' : null"
+              [attr.aria-label]="move.label"
+              >{{ move.text }}</span
+            >
+            <span class="ct-row__rank" aria-hidden="true">{{ item.rank }}</span>
+            <span class="cdk-visually-hidden">{{
+              'rankings.rank' | translate: { rank: item.rank }
+            }}</span>
+          </div>
+          <app-performance-card class="ct-row__card" [performance]="item.performance" />
+        </li>
+      }
+    </ol>
+  }
+}

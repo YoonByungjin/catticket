@@ -1,0 +1,70 @@
+// SC-03 の各タブで共通の見た目（集計期間・一覧・状態）。各タブのコンポーネントの scss で @use する
+
+// タブの中身を縦に並べる
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// 07 の 4.6: 集計期間は期間・ジャンルの選択の下、一覧の上に1行で
+.ct-aggregation {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.ct-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// 07 の 2.1.1: 人気順位の表示は tertiary
+.ct-row__rank {
+  color: var(--mat-sys-tertiary);
+  font: var(--mat-sys-title-large);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.ct-row__card {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+// 07 の 4.3: カードと同じ形の灰色の枠を3つ。動きは付けない
+.ct-skeleton {
+  height: 122px;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--ct-placeholder);
+}
+
+// 07 の 4.3: 一覧の場所の中央に
+.ct-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 48px 0;
+  text-align: center;
+}
+
+.ct-message__text {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.ct-message__text--error {
+  color: var(--mat-sys-on-surface);
+}

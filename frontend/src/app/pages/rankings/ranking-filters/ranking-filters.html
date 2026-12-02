@@ -1,0 +1,38 @@
+<mat-button-toggle-group
+  class="ct-period"
+  [value]="period()"
+  (change)="periodChange.emit($event.value)"
+  [attr.aria-label]="'rankings.period' | translate"
+  hideSingleSelectionIndicator
+>
+  @for (option of periods; track option) {
+    <mat-button-toggle class="ct-period__option" [value]="option">{{
+      periodKey(option) | translate
+    }}</mat-button-toggle>
+  }
+</mat-button-toggle-group>
+
+<!-- ジャンルの選び方: PC はチップ、スマホ表示はプルダウン（02 の 2.、07 の 3.） -->
+@if (handset()) {
+  <mat-form-field class="ct-genre-select" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'rankings.genre' | translate }}</mat-label>
+    <mat-select [value]="genre()" (selectionChange)="genreChange.emit($event.value)">
+      @for (option of genres; track option) {
+        <mat-option [value]="option">{{ genreLabel(option) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+} @else {
+  <mat-chip-listbox class="ct-genre-chips" [attr.aria-label]="'rankings.genre' | translate">
+    @for (option of genres; track option) {
+      <!-- 選択中のチップを押して選択を外せないようにする（いつも1つ選ばれている） -->
+      <mat-chip-option
+        [value]="option"
+        [selected]="option === genre()"
+        [selectable]="option !== genre()"
+        (selectionChange)="onChipSelection($event)"
+        >{{ genreLabel(option) }}</mat-chip-option
+      >
+    }
+  </mat-chip-listbox>
+}

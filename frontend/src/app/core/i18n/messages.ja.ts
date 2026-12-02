@@ -58,4 +58,20 @@ export const ja: Messages = {
   'rankings.aggregationPeriod': '集計期間',
   'rankings.rank': '{rank}位',
   'rankings.empty': 'この期間の順位データがありません',
+
+  'rankings.tab.rising': '人気急上昇',
+  'rankings.rising.previousPeriod': '比べる期間',
+  'rankings.rising.new': 'NEW',
+  'rankings.rising.up': '▲{rise}',
+  'rankings.rising.none': '-',
+  'rankings.rising.noneLabel': '順位の上昇なし',
+  'rankings.rising.noPrevious':
+    '比べる期間（{period}）の順位データがないため、人気急上昇を表示できません',
+
+  'rankings.tab.trend': 'ジャンル別トレンド',
+  'rankings.trend.basis.SEOUL': 'ソウル基準',
+  'rankings.trend.basis.NATIONAL': '全国基準',
+  'rankings.trend.nationalNote': 'ソウルだけの集計を取得できないため、全国の予約で計算しています',
+  'rankings.trend.share': '{share}%',
+  'rankings.trend.empty': 'この期間の統計データがありません',
 };
