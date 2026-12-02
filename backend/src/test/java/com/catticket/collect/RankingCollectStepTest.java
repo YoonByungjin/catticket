@@ -1,8 +1,10 @@
 package com.catticket.collect;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -288,6 +290,29 @@ class RankingCollectStepTest {
 		assertThat(result.summary().counts()).doesNotContainKey("callLimitReached");
 		assertThat(result.errorMessage()).isEqualTo("KopisStoppedException: KOPIS blocked: x");
 		assertThat(ids).containsExactly("PF1");
+	}
+
+	@Test
+	void readFailureAfterAnotherFailureKeepsTheFirstAndSuppressesTheRead() {
+		RuntimeException saveFailure = new IllegalStateException("save failed");
+		RuntimeException readFailure = new IllegalStateException("read failed");
+		doThrow(saveFailure).when(saveService).replace(any(), any(), any());
+		when(collectMapper.findRankingKopisIds(TARGETS)).thenThrow(readFailure);
+		RankingPlan plan = usualDay();
+
+		assertThatThrownBy(() -> step.run(CTX, plan, ids)).isSameAs(saveFailure)
+			.satisfies(e -> assertThat(e.getSuppressed()).containsExactly(readFailure));
+		assertThat(ids).isEmpty();
+	}
+
+	@Test
+	void readFailureAloneIsThrownAsIs() {
+		RuntimeException readFailure = new IllegalStateException("read failed");
+		when(collectMapper.findRankingKopisIds(TARGETS)).thenThrow(readFailure);
+		RankingPlan plan = usualDay();
+
+		assertThatThrownBy(() -> step.run(CTX, plan, ids)).isSameAs(readFailure);
+		assertThat(readFailure.getSuppressed()).isEmpty();
 	}
 
 	@Test

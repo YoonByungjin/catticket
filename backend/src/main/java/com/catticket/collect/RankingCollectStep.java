@@ -70,6 +70,8 @@ public class RankingCollectStep {
 		summary.add("planned", plan.plannedCalls());
 		UnitFailures failures = new UnitFailures(summary, log);
 		RuntimeException stoppedBy = null;
+		// 読み出しの失敗で元の原因（保存の失敗など）が消えないよう、finally で付けるために持つ
+		Throwable pending = null;
 		try {
 			if (plan.plannedCalls() > 0) {
 				collect(ctx, plan, summary, failures);
@@ -82,11 +84,24 @@ public class RankingCollectStep {
 				summary.increment("callLimitReached");
 			}
 		}
+		catch (RuntimeException | Error e) {
+			pending = e;
+			throw e;
+		}
 		finally {
 			// 完了した組を取り直さなくなったので、S4 が止まった日の残りを翌日以降に取れるよう、照会の有無によらず DB から渡す
-			List<String> rankingIds = collectMapper.findRankingKopisIds(plan.targets());
-			ids.addAll(rankingIds);
-			summary.add("rankingIds", rankingIds.size());
+			try {
+				List<String> rankingIds = collectMapper.findRankingKopisIds(plan.targets());
+				ids.addAll(rankingIds);
+				summary.add("rankingIds", rankingIds.size());
+			}
+			catch (RuntimeException e) {
+				if (pending == null) {
+					throw e;
+				}
+				// 前の例外を投げ続け、読み出しの失敗は suppressed として残す
+				pending.addSuppressed(e);
+			}
 		}
 		long collected = summary.get("collected");
 		if (stoppedBy != null) {
