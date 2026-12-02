@@ -22,33 +22,8 @@
   font: var(--mat-sys-title-medium);
 }
 
-.ct-venue__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ct-venue__item {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-}
-
-.ct-venue__main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  font: var(--mat-sys-body-medium);
-}
-
-.ct-venue__sub,
-.ct-venue__distance {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
-  font-variant-numeric: tabular-nums;
+.ct-venue__performances {
+  margin-top: 16px;
 }
 
 .ct-venue__empty,

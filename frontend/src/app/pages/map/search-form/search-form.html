@@ -1,0 +1,117 @@
+<form class="ct-search" [formGroup]="form" (ngSubmit)="submit()">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'search.period' | translate }}</mat-label>
+    <mat-date-range-input formGroupName="range" [rangePicker]="picker">
+      <input
+        matStartDate
+        formControlName="start"
+        [placeholder]="'search.periodStart' | translate"
+        autocomplete="off"
+      />
+      <input
+        matEndDate
+        formControlName="end"
+        [placeholder]="'search.periodEnd' | translate"
+        autocomplete="off"
+      />
+    </mat-date-range-input>
+    <mat-datepicker-toggle matIconSuffix [for]="picker" />
+    <mat-date-range-picker #picker />
+  </mat-form-field>
+
+  <div class="ct-search__group">
+    <span id="ct-search-place" class="ct-search__label">{{ 'search.place' | translate }}</span>
+    <mat-button-toggle-group
+      class="ct-search__place"
+      formControlName="placeMode"
+      aria-labelledby="ct-search-place"
+      hideSingleSelectionIndicator
+    >
+      @for (mode of placeModes; track mode) {
+        <mat-button-toggle
+          class="ct-search__place-option"
+          [value]="mode"
+          [disabled]="mode === 'bounds' && !boundsAvailable()"
+          >{{ placeModeKey(mode) | translate }}</mat-button-toggle
+        >
+      }
+    </mat-button-toggle-group>
+
+    @switch (placeMode()) {
+      @case ('district') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'search.district' | translate }}</mat-label>
+          <mat-select formControlName="districts" multiple>
+            @for (district of districts; track district) {
+              <!-- 区の日本語の表示名は設計書にないため、いまは原文（韓国語）を出す -->
+              <mat-option [value]="district"
+                ><span lang="ko">{{ district }}</span></mat-option
+              >
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+      @case ('venue') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ 'search.venue' | translate }}</mat-label>
+          <input
+            matInput
+            formControlName="venue"
+            [matAutocomplete]="venueAuto"
+            [maxlength]="venueMaxLength"
+            autocomplete="off"
+          />
+          <mat-autocomplete
+            #venueAuto="matAutocomplete"
+            [displayWith]="displayVenue"
+            (optionSelected)="selectVenue($event)"
+          >
+            @for (candidate of venueCandidates(); track candidate.venueId) {
+              <mat-option [value]="candidate">
+                <app-localized-text [text]="candidate.name" [withOriginal]="true" />
+              </mat-option>
+            }
+          </mat-autocomplete>
+        </mat-form-field>
+      }
+    }
+  </div>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'search.genre' | translate }}</mat-label>
+    <mat-select formControlName="genres" multiple>
+      @for (genre of genres; track genre) {
+        <mat-option [value]="genre">{{ genreKey(genre) | translate }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <div class="ct-search__group" role="group" aria-labelledby="ct-search-status">
+    <span id="ct-search-status" class="ct-search__label">{{ 'search.status' | translate }}</span>
+    <div class="ct-search__statuses">
+      @for (status of statuses; track status) {
+        <mat-checkbox [formControlName]="status">{{ statusKey(status) | translate }}</mat-checkbox>
+      }
+    </div>
+  </div>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ 'search.keyword' | translate }}</mat-label>
+    <input
+      matInput
+      type="search"
+      formControlName="keyword"
+      [maxlength]="keywordMaxLength"
+      autocomplete="off"
+    />
+  </mat-form-field>
+
+  <div class="ct-search__actions">
+    <button mat-flat-button type="submit" class="ct-search__submit">
+      {{ 'search.submit' | translate }}
+    </button>
+    <button mat-stroked-button type="button" class="ct-search__clear" (click)="clear()">
+      {{ 'search.clear' | translate }}
+    </button>
+  </div>
+</form>

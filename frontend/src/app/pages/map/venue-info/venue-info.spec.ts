@@ -1,14 +1,17 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { VenueSurroundingsResponse } from '../../../api/surrounding/surrounding.types';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { BROWSER_STORAGE } from '../../../core/storage/safe-storage';
 import { LoadState } from '../load-state';
-import { SURROUNDINGS } from '../testing/fixtures';
+import { SUMMARY, SURROUNDINGS } from '../testing/fixtures';
 import { VenueInfo } from './venue-info';
 
 describe('VenueInfo (02 SC-01, F-01 3, F-05, F-06)', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [{ provide: BROWSER_STORAGE, useValue: null }] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: BROWSER_STORAGE, useValue: null }],
+    });
   });
 
   afterEach(() => (document.documentElement.lang = ''));
@@ -70,7 +73,7 @@ describe('VenueInfo (02 SC-01, F-01 3, F-05, F-06)', () => {
       status: 'ok',
       data: { ...SURROUNDINGS, stations: [], lockers: [] },
     });
-    expect(texts(el, '.ct-venue__empty')).toEqual([
+    expect(texts(el, '.ct-venue__empty, .ct-sur__empty')).toEqual([
       '500m 안에 역이 없습니다',
       '500m 안에 물품보관함이 없습니다',
     ]);
@@ -81,7 +84,7 @@ describe('VenueInfo (02 SC-01, F-01 3, F-05, F-06)', () => {
       status: 'ok',
       data: { ...SURROUNDINGS, hasLocation: false, stations: [], lockers: [] },
     });
-    expect(texts(el, '.ct-venue__empty')).toEqual([
+    expect(texts(el, '.ct-venue__empty, .ct-sur__empty')).toEqual([
       '공연장 위치 정보가 없어 주변 정보를 표시할 수 없습니다',
     ]);
     expect(el.querySelector('h3')).toBeNull();
@@ -94,5 +97,33 @@ describe('VenueInfo (02 SC-01, F-01 3, F-05, F-06)', () => {
     (el.querySelector('.ct-venue__back') as HTMLButtonElement).click();
     expect(back).toHaveBeenCalled();
     expect(el.querySelector('.ct-venue__back')?.textContent?.trim()).toBe('뒤로');
+  });
+
+  it('shows the venue performances (API-01) between the address and the stations', async () => {
+    const { fixture, el } = await render({ status: 'ok', data: SURROUNDINGS });
+    expect(el.querySelector('app-result-list')).toBeNull();
+
+    fixture.componentRef.setInput('performances', {
+      status: 'ok',
+      data: { items: [SUMMARY], page: 0, size: 20, totalElements: 1, totalPages: 1 },
+    });
+    await fixture.whenStable();
+    const list = el.querySelector('app-result-list');
+    expect(list?.textContent).toContain('검색 결과 1건');
+    // 評価つきのカード（M-15）
+    expect(list?.querySelector('app-performance-card app-rating')).not.toBeNull();
+    expect(list?.compareDocumentPosition(el.querySelector('h3') as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it('forwards retry of the venue performances', async () => {
+    const { fixture, el } = await render({ status: 'ok', data: SURROUNDINGS });
+    fixture.componentRef.setInput('performances', { status: 'error' });
+    await fixture.whenStable();
+    const retry = vi.fn();
+    fixture.componentInstance.retryPerformances.subscribe(retry);
+    (el.querySelector('app-result-list button') as HTMLButtonElement).click();
+    expect(retry).toHaveBeenCalled();
   });
 });

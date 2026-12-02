@@ -1,6 +1,7 @@
 import {
   DARK_MAP_SUPPORTED,
   SEOUL_CITY_HALL,
+  currentLocationMarkerOptions,
   mapOptions,
   mapSchemeFor,
   stationMarkerOptions,
@@ -77,5 +78,16 @@ describe('map styles (02 3.8, 07 4.5)', () => {
       expect.objectContaining({ strokeColor: '#5148D7', fillColor: '#5148D7', fillOpacity: 0.12 }),
     );
     expect(surroundingCircleOptions('dark').strokeColor).toBe('#C3C0FF');
+  });
+
+  it('draws the current location marker: primary circle with a surface border, on top', () => {
+    const light = currentLocationMarkerOptions('light', '현재 위치');
+    expect(svgOf(light)).toContain('fill="#5148D7" stroke="#F8F9FF"');
+    expect(light.title).toBe('현재 위치');
+    expect(light.clickable).toBe(false);
+    expect(light.zIndex).toBeGreaterThan(venueMarkerOptions('light', 1, 'x', true).zIndex ?? 0);
+    expect(svgOf(currentLocationMarkerOptions('dark', 'x'))).toContain(
+      'fill="#C3C0FF" stroke="#091421"',
+    );
   });
 });

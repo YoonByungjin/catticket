@@ -31,53 +31,24 @@
         <p class="ct-venue__address"><app-localized-text [text]="data.venue.address" /></p>
       }
 
+      @if (performances(); as list) {
+        <!-- その会場の公演（いまの検索条件に合うもの。02 の SC-01、03 の API-01 の注） -->
+        <app-result-list
+          class="ct-venue__performances"
+          [state]="list"
+          (pageChange)="performancesPage.emit($event)"
+          (retry)="retryPerformances.emit()"
+        />
+      }
+
       @if (!data.hasLocation) {
         <p class="ct-venue__empty">{{ 'venue.noLocation' | translate }}</p>
       } @else {
         <h3 class="ct-venue__heading">{{ 'venue.stations' | translate }}</h3>
-        @if (data.stations.length === 0) {
-          <p class="ct-venue__empty">{{ 'venue.noStations' | translate }}</p>
-        } @else {
-          <ul class="ct-venue__list">
-            @for (station of data.stations; track $index) {
-              <li class="ct-venue__item">
-                <mat-icon aria-hidden="true">train</mat-icon>
-                <div class="ct-venue__main">
-                  <app-localized-text [text]="station.name" [withOriginal]="true" />
-                  <span class="ct-venue__sub">{{
-                    'subway.line' | translate: { line: station.line }
-                  }}</span>
-                </div>
-                <span class="ct-venue__distance">{{
-                  'distance.meters' | translate: { meters: station.distanceMeters }
-                }}</span>
-              </li>
-            }
-          </ul>
-        }
+        <app-station-list [stations]="data.stations" />
 
         <h3 class="ct-venue__heading">{{ 'venue.lockers' | translate }}</h3>
-        @if (data.lockers.length === 0) {
-          <p class="ct-venue__empty">{{ 'venue.noLockers' | translate }}</p>
-        } @else {
-          <ul class="ct-venue__list">
-            @for (locker of data.lockers; track $index) {
-              <li class="ct-venue__item">
-                <mat-icon aria-hidden="true">lock</mat-icon>
-                <div class="ct-venue__main">
-                  <app-localized-text [text]="locker.stationName" [withOriginal]="true" />
-                  <span class="ct-venue__sub">{{
-                    'subway.line' | translate: { line: locker.line }
-                  }}</span>
-                  <app-localized-text class="ct-venue__sub" [text]="locker.location" />
-                </div>
-                <span class="ct-venue__distance">{{
-                  'distance.meters' | translate: { meters: locker.distanceMeters }
-                }}</span>
-              </li>
-            }
-          </ul>
-        }
+        <app-locker-list [lockers]="data.lockers" />
       }
     }
   }

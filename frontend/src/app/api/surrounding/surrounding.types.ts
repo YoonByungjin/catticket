@@ -1,4 +1,4 @@
-import { LocalizedText } from '../../core/api/api.types';
+import { LocalizedText, PerformanceSummary } from '../../core/api/api.types';
 
 /** 駅（03 の 8.2 の StationItem） */
 export interface StationItem {
@@ -34,6 +34,25 @@ export interface VenueSurroundingsResponse {
   venue: SurroundingVenue;
   /** false なら stations・lockers は []（P-11） */
   hasLocation: boolean;
+  stations: StationItem[];
+  lockers: LockerItem[];
+}
+
+/** API-05 の会場（03 の API-05 の venues。座標のある会場だけ） */
+export interface NearbyVenue {
+  venueId: string;
+  name: LocalizedText;
+  latitude: number;
+  longitude: number;
+  /** 現在地からの距離 */
+  distanceMeters: number;
+  /** その会場の公開中の公演（1 件以上）。並び順は API-01 と同じ */
+  performances: PerformanceSummary[];
+}
+
+/** API-05 GET /api/surroundings のレスポンス（距離は現在地から） */
+export interface NearbyResponse {
+  venues: NearbyVenue[];
   stations: StationItem[];
   lockers: LockerItem[];
 }

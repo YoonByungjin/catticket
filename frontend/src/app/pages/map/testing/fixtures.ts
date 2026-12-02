@@ -1,6 +1,6 @@
 import { MarkersResponse } from '../../../api/performance/performance.types';
 import { VenueSurroundingsResponse } from '../../../api/surrounding/surrounding.types';
-import { LocalizedText } from '../../../core/api/api.types';
+import { LocalizedText, PerformanceSummary } from '../../../core/api/api.types';
 
 /** 単体テスト用のデータ（03 の API-02・API-04 の形。自分で作ったデータ） */
 export function ko(text: string): LocalizedText {
@@ -68,3 +68,28 @@ export const SURROUNDINGS: VenueSurroundingsResponse = {
     },
   ],
 };
+
+/** 公演のカード1件（03 の 7.2 PerformanceSummary。API-01 の形） */
+export const SUMMARY: PerformanceSummary = {
+  performanceId: 'PF270001',
+  title: ko('오페라의 유령'),
+  venue: { venueId: 'FC001247', name: ko('샤롯데씨어터') },
+  startDate: '2026-09-01',
+  endDate: '2027-02-28',
+  genre: 'GGGA',
+  status: 'ONGOING',
+  posterUrl: null,
+  hasAward: false,
+  rating: { average: 4.3, count: 12 },
+};
+
+/** API-01 の1ページ */
+export function page(items: PerformanceSummary[], totalElements = items.length, pageIndex = 0) {
+  return {
+    items,
+    page: pageIndex,
+    size: 20,
+    totalElements,
+    totalPages: Math.ceil(totalElements / 20),
+  };
+}

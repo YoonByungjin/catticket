@@ -124,6 +124,29 @@ export function stationMarkerOptions(
   };
 }
 
+/** 現在地の印の円の直径。07 の 4.5 に大きさの指定がないので、会場の印（32px）・駅の印（28px）より小さくして区別する */
+const CURRENT_LOCATION_DIAMETER = 20;
+
+/**
+ * 現在地の印（07 の 4.5）: primary の円に surface の色の枠。押せない（44px の決まりの対象外）。
+ * 会場の印・駅の印より上に出す（現在地を見失わないため）。
+ */
+export function currentLocationMarkerOptions(
+  scheme: ColorScheme,
+  title: string,
+): google.maps.MarkerOptions {
+  const p = PALETTES[scheme];
+  const c = HIT_BOX / 2;
+  return {
+    title,
+    clickable: false,
+    icon: boxIcon(
+      `<circle cx="${c}" cy="${c}" r="${CURRENT_LOCATION_DIAMETER / 2}" fill="${p.primary}" stroke="${p.surface}" stroke-width="3"/>`,
+    ),
+    zIndex: 3,
+  };
+}
+
 /** 半径 500m の円（07 の 4.5）: 線 primary、塗り primary の 12% */
 export function surroundingCircleOptions(scheme: ColorScheme): google.maps.CircleOptions {
   const p = PALETTES[scheme];

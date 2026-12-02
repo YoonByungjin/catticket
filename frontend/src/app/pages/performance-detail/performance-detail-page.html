@@ -1,0 +1,159 @@
+@switch (state()) {
+  @case ('loading') {
+    <!-- 02 の SC-02: スケルトン（07 の 4.3。動きは付けない） -->
+    <div class="ct-detail-page" aria-busy="true">
+      <div class="ct-detail__skeleton ct-detail__skeleton--tall"></div>
+      <div class="ct-detail__skeleton"></div>
+    </div>
+  }
+  @case ('not-found') {
+    <app-error-page reason="performance-not-found" />
+  }
+  @case ('error') {
+    <div class="ct-detail-page ct-detail__message">
+      <p>{{ 'state.loadFailed' | translate }}</p>
+      <button mat-stroked-button type="button" (click)="reload()">
+        {{ 'state.reload' | translate }}
+      </button>
+    </div>
+  }
+  @case ('ready') {
+    @let d = data()!;
+    @let t = title()!;
+    <div class="ct-detail-page ct-detail" [class.ct-detail--handset]="handset()">
+      <!-- 基本情報（02 の SC-02、F-03 ②④・F-09 ③・F-11） -->
+      <mat-card appearance="outlined" class="ct-detail__card ct-detail__basic">
+        @if (d.posterUrl) {
+          <img class="ct-detail__poster" [src]="d.posterUrl" [alt]="t.value" />
+        } @else {
+          <div class="ct-detail__poster ct-detail__poster--none"></div>
+        }
+        <div class="ct-detail__info">
+          <div class="ct-detail__head">
+            <h1 class="ct-detail__title">
+              <span [attr.lang]="t.untranslated ? 'ko' : null">{{ t.value }}</span>
+              @if (t.untranslated) {
+                <span class="ct-label ct-label--original">{{ 'text.original' | translate }}</span>
+              }
+              @if (t.original) {
+                <span class="ct-detail__original" lang="ko">{{ t.original }}</span>
+              }
+            </h1>
+            <span [class]="'ct-label ct-label--' + d.status">{{ statusKey() | translate }}</span>
+          </div>
+          <dl class="ct-detail__rows">
+            <div class="ct-detail__row">
+              <dt>{{ 'detail.period' | translate }}</dt>
+              <dd><app-date-range [start]="d.startDate" [end]="d.endDate" /></dd>
+            </div>
+            <div class="ct-detail__row">
+              <dt>{{ 'detail.venue' | translate }}</dt>
+              <dd>
+                <app-localized-text [text]="d.venue.name" [withOriginal]="true" />
+                @if (d.venue.address) {
+                  <app-localized-text class="ct-detail__address" [text]="d.venue.address" />
+                }
+              </dd>
+            </div>
+            <div class="ct-detail__row">
+              <dt>{{ 'detail.genre' | translate }}</dt>
+              <dd>{{ genreLabel() }}</dd>
+            </div>
+            @for (row of infoRows(); track row.labelKey) {
+              <div class="ct-detail__row">
+                <dt>{{ row.labelKey | translate }}</dt>
+                <dd class="ct-detail__text"><app-localized-text [text]="row.text" /></dd>
+              </div>
+            }
+          </dl>
+        </div>
+      </mat-card>
+
+      <!-- 統計・評判（F-30・F-31・F-32 ①・F-29。P-02・P-12） -->
+      <mat-card appearance="outlined" class="ct-detail__card ct-detail__stats">
+        <h2 class="ct-detail__heading">{{ 'detail.stats' | translate }}</h2>
+        <div class="ct-detail__badges">
+          <app-rating [rating]="d.rating" />
+          @if (d.hasAward) {
+            <span class="ct-label ct-label--award">{{ 'performance.award' | translate }}</span>
+          }
+        </div>
+        @if (d.isOpenRun) {
+          <p class="ct-detail__openrun">{{ 'detail.openRun' | translate }}</p>
+        }
+        @if (rankingLines().length > 0) {
+          <h3 class="ct-detail__subheading">{{ 'detail.rankings' | translate }}</h3>
+          <ul class="ct-detail__rankings">
+            @for (line of rankingLines(); track $index) {
+              <li>
+                <span class="ct-detail__rank">{{ line.text }}</span>
+                <span class="ct-detail__aggregation"
+                  >{{ 'rankings.aggregationPeriod' | translate }}
+                  <app-date-range [start]="line.period.start" [end]="line.period.end"
+                /></span>
+              </li>
+            }
+          </ul>
+        }
+      </mat-card>
+
+      <!-- 予約（F-04）。予約・購入の機能は置かない（F-04 ②） -->
+      <mat-card appearance="outlined" class="ct-detail__card ct-detail__booking">
+        <h2 class="ct-detail__heading">{{ 'detail.booking' | translate }}</h2>
+        @if (d.bookingSites.length === 0) {
+          <p class="ct-detail__empty">{{ 'detail.noBooking' | translate }}</p>
+        } @else {
+          <ul class="ct-detail__links">
+            @for (site of d.bookingSites; track $index) {
+              <li>
+                <a
+                  class="ct-detail__link"
+                  [href]="site.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  ><span [attr.lang]="bookingLang(site)">{{ bookingName(site) }}</span>
+                  <mat-icon aria-hidden="true">open_in_new</mat-icon
+                  ><span class="cdk-visually-hidden">{{ 'attribution.newTab' | translate }}</span></a
+                >
+              </li>
+            }
+          </ul>
+        }
+      </mat-card>
+
+      <!-- 周辺（F-05・F-06）。一覧だけで地図は出さない（02 の 1.） -->
+      <aside class="ct-detail__side">
+        <mat-card appearance="outlined" class="ct-detail__card">
+          @if (!d.venue.hasLocation) {
+            <p class="ct-detail__empty">{{ 'venue.noLocation' | translate }}</p>
+          } @else {
+            @let s = surroundingsState();
+            @switch (s.status) {
+              @case ('ok') {
+                @if (s.status === 'ok') {
+                  <h2 class="ct-detail__heading">{{ 'venue.stations' | translate }}</h2>
+                  <app-station-list [stations]="s.data.stations" />
+                  <h2 class="ct-detail__heading ct-detail__heading--next">
+                    {{ 'venue.lockers' | translate }}
+                  </h2>
+                  <app-locker-list [lockers]="s.data.lockers" />
+                }
+              }
+              @case ('error') {
+                <div class="ct-detail__message">
+                  <p>{{ 'state.loadFailed' | translate }}</p>
+                  <button mat-stroked-button type="button" (click)="reloadSurroundings()">
+                    {{ 'state.reload' | translate }}
+                  </button>
+                </div>
+              }
+              @default {
+                <div class="ct-detail__skeleton" aria-busy="true"></div>
+              }
+            }
+          }
+        </mat-card>
+      </aside>
+    </div>
+  }
+}

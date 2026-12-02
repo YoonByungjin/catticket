@@ -46,6 +46,9 @@
           <span class="ct-label ct-label--award">{{ 'performance.award' | translate }}</span>
         }
       </div>
+      @if (showRating() && p.rating) {
+        <app-rating class="ct-card__rating" [rating]="p.rating" />
+      }
     </div>
   </mat-card>
 </a>

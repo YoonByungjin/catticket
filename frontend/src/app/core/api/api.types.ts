@@ -68,3 +68,14 @@ export interface PerformanceSummary {
   /** API-20・21 では null（02 の SC-03 のカードは評価を除く） */
   rating: Rating | null;
 }
+
+/** 一覧（03 の 7.2 Page<T>。1.4 のページング） */
+export interface Page<T> {
+  items: T[];
+  /** 要求したページ（0 から） */
+  page: number;
+  size: number;
+  totalElements: number;
+  /** 0 件なら 0 */
+  totalPages: number;
+}

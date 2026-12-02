@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+.ct-search {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ct-search__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ct-search__label {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// 07 の 6.: 400px のパネルに入らないときは2行に折り返す
+.ct-search__place {
+  flex-wrap: wrap;
+}
+
+.ct-search__place-option {
+  flex: 1 1 auto;
+}
+
+.ct-search__statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+// 07 の 6.: ボタンの幅を固定しない
+.ct-search__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  > button {
+    flex: 1 1 0;
+  }
+}
