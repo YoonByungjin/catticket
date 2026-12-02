@@ -232,7 +232,7 @@ export class SearchForm {
       to: v.range.end ? toIsoDate(v.range.end) : null,
       placeMode: v.placeMode,
       districts: v.placeMode === 'district' ? v.districts : [],
-      // 候補から選ばずに文字だけを入れたときは、会場の条件にしない
+      // 候補を選ばない入力は検証で止まるため、ここに文字列で来るのは空（空白のみ）のときだけ
       venue: v.placeMode === 'venue' && typeof v.venue !== 'string' ? v.venue : null,
       genres: v.genres,
       statuses,
