@@ -11,6 +11,7 @@ import com.catticket.common.geo.GeoBounds;
 import com.catticket.common.geo.GeoDistance;
 import com.catticket.surrounding.row.LockerRow;
 import com.catticket.surrounding.row.StationRow;
+import com.catticket.surrounding.row.VenueLocationRow;
 
 /**
  * 周辺の距離の判定と並べ替え（03 の 4.5・8.2。06 の 4.2）。Spring に依存しない。
@@ -81,6 +82,30 @@ public final class NearbyFilter {
 			.thenComparingInt(n -> n.station().station().line())
 			.thenComparing(n -> n.locker().locationText()));
 		return List.copyOf(result);
+	}
+
+	/** API-05: 500 m 以内の会場。距離（丸める前）→ 会場 ID の順（03 の API-05） */
+	public static List<NearbyVenueLocation> venues(BigDecimal latitude, BigDecimal longitude,
+			List<VenueLocationRow> candidates) {
+		List<NearbyVenueLocation> result = new ArrayList<>();
+		for (VenueLocationRow v : candidates) {
+			double d = meters(latitude, longitude, v.latitude(), v.longitude());
+			if (isWithin(d)) {
+				result.add(new NearbyVenueLocation(v, d));
+			}
+		}
+		result.sort(Comparator.comparingDouble(NearbyVenueLocation::meters)
+			.thenComparing(n -> n.venue().venueId()));
+		return List.copyOf(result);
+	}
+
+	/** 500 m 以内の会場と、丸める前の距離 */
+	public record NearbyVenueLocation(VenueLocationRow venue, double meters) {
+
+		public int distanceMeters() {
+			return roundMeters(meters);
+		}
+
 	}
 
 	/** 500 m 以内の駅と、丸める前の距離 */

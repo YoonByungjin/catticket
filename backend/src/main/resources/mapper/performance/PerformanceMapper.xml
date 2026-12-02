@@ -61,6 +61,67 @@
     </if>
   </sql>
 
+  <!-- 公演のカードの行（SharedSql.summaryColumns の列） -->
+  <resultMap id="summaryRow" type="com.catticket.common.display.PerformanceSummaryRow">
+    <constructor>
+      <idArg column="id" name="id" javaType="_long"/>
+      <arg column="performance_id" name="performanceId" javaType="string"/>
+      <arg column="title" name="title" javaType="string"/>
+      <arg column="start_date" name="startDate" javaType="java.time.LocalDate"/>
+      <arg column="end_date" name="endDate" javaType="java.time.LocalDate"/>
+      <arg column="genre_code" name="genreCode" javaType="string"/>
+      <arg column="venue_id" name="venueId" javaType="string"/>
+      <arg column="venue_name" name="venueName" javaType="string"/>
+      <arg column="poster_url" name="posterUrl" javaType="string"/>
+      <arg column="has_award" name="hasAward" javaType="_boolean"/>
+    </constructor>
+  </resultMap>
+
+  <resultMap id="detailRow" type="com.catticket.performance.row.PerformanceDetailRow">
+    <constructor>
+      <idArg column="id" name="id" javaType="_long"/>
+      <arg column="performance_id" name="performanceId" javaType="string"/>
+      <arg column="title" name="title" javaType="string"/>
+      <arg column="start_date" name="startDate" javaType="java.time.LocalDate"/>
+      <arg column="end_date" name="endDate" javaType="java.time.LocalDate"/>
+      <arg column="genre_code" name="genreCode" javaType="string"/>
+      <arg column="cast_text" name="castText" javaType="string"/>
+      <arg column="ticket_price" name="ticketPrice" javaType="string"/>
+      <arg column="schedule_text" name="scheduleText" javaType="string"/>
+      <arg column="runtime" name="runtime" javaType="string"/>
+      <arg column="age_limit" name="ageLimit" javaType="string"/>
+      <arg column="poster_url" name="posterUrl" javaType="string"/>
+      <arg column="is_open_run" name="openRun" javaType="_boolean"/>
+      <arg column="has_award" name="hasAward" javaType="_boolean"/>
+      <arg column="has_booking_site_override" name="hasBookingSiteOverride" javaType="_boolean"/>
+      <arg column="venue_id" name="venueId" javaType="string"/>
+      <arg column="venue_name" name="venueName" javaType="string"/>
+      <arg column="venue_address" name="venueAddress" javaType="string"/>
+      <arg column="venue_latitude" name="venueLatitude" javaType="java.math.BigDecimal"/>
+      <arg column="venue_longitude" name="venueLongitude" javaType="java.math.BigDecimal"/>
+    </constructor>
+  </resultMap>
+
+  <!-- API-01。並び順は修正を反映した公演開始日 → 公演 ID（03 の 3.） -->
+  <select id="search" resultMap="summaryRow">
+    SELECT <include refid="com.catticket.common.db.SharedSql.summaryColumns"/>
+    FROM performance_effective pe
+    JOIN venue v ON v.id = pe.venue_id
+    <include refid="translationJoin"/>
+    WHERE <include refid="searchCondition"/>
+    ORDER BY pe.start_date, pe.kopis_performance_id
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <!-- search と同じ FROM・WHERE（translation は source_hash が一意なので行は増えない） -->
+  <select id="count" resultType="long">
+    SELECT COUNT(*)
+    FROM performance_effective pe
+    JOIN venue v ON v.id = pe.venue_id
+    <include refid="translationJoin"/>
+    WHERE <include refid="searchCondition"/>
+  </select>
+
   <!-- 会場ごとに1つ（P-01）。座標のない会場は除く（P-11） -->
   <select id="findMarkers" resultType="com.catticket.performance.row.MarkerRow">
     SELECT v.kopis_venue_id AS venue_id, v.name, v.latitude, v.longitude, COUNT(*) AS performance_count
@@ -91,6 +152,38 @@
       )
     ORDER BY v.name, v.kopis_venue_id
     LIMIT 20
+  </select>
+
+  <!-- API-03。「表示できる公演」は非表示でないことだけ（終わった公演・ソウル以外の条件は見ない。03 の 1.6） -->
+  <select id="findVisibleDetail" resultMap="detailRow">
+    SELECT pe.id, pe.kopis_performance_id AS performance_id, pe.title, pe.start_date, pe.end_date, pe.genre_code,
+      pe.cast_text, pe.ticket_price, pe.schedule_text, pe.runtime, pe.age_limit, pe.poster_url, pe.is_open_run,
+      pe.has_award, pe.has_booking_site_override,
+      v.kopis_venue_id AS venue_id, v.name AS venue_name, v.address AS venue_address,
+      v.latitude AS venue_latitude, v.longitude AS venue_longitude
+    FROM performance_effective pe
+    JOIN venue v ON v.id = pe.venue_id
+    WHERE pe.kopis_performance_id = #{kopisPerformanceId}
+      AND pe.is_hidden = FALSE
+  </select>
+
+  <select id="findBookingSites" resultType="com.catticket.performance.row.BookingSiteRow">
+    SELECT name, url
+    FROM booking_site
+    WHERE performance_id = #{performanceId}
+      AND source = #{source}
+    ORDER BY sort_order
+  </select>
+
+  <!-- API-05 の会場の公演。並び順は API-01 と同じ -->
+  <select id="findPublicByVenueIds" resultMap="summaryRow">
+    SELECT <include refid="com.catticket.common.db.SharedSql.summaryColumns"/>
+    FROM performance_effective pe
+    JOIN venue v ON v.id = pe.venue_id
+    WHERE <include refid="com.catticket.common.db.SharedSql.publicCondition"/>
+      AND v.kopis_venue_id IN
+      <foreach collection="venueIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY pe.start_date, pe.kopis_performance_id
   </select>
 
 </mapper>

@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.catticket.common.validation.LangQuery;
 import com.catticket.common.validation.PathIds;
+import com.catticket.surrounding.dto.LocationQuery;
+import com.catticket.surrounding.dto.LocationSurroundingsResponse;
 import com.catticket.surrounding.dto.VenueSurroundingsResponse;
 
 /**
@@ -28,6 +30,12 @@ public class SurroundingController {
 	@GetMapping("/venues/{venueId}/surroundings")
 	public VenueSurroundingsResponse venueSurroundings(@PathVariable String venueId, @Valid LangQuery lang) {
 		return surroundingService.getVenueSurroundings(PathIds.requireVenueId(venueId), lang.toLang());
+	}
+
+	/** API-05: 現在地の周辺 */
+	@GetMapping("/surroundings")
+	public LocationSurroundingsResponse aroundLocation(@Valid LocationQuery query) {
+		return surroundingService.getAroundLocation(query.lat(), query.lng(), query.toLang());
 	}
 
 }

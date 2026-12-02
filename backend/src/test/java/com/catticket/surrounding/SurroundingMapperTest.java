@@ -3,6 +3,7 @@ package com.catticket.surrounding;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import com.catticket.common.geo.GeoBounds;
 import com.catticket.surrounding.row.LockerRow;
 import com.catticket.surrounding.row.StationRow;
+import com.catticket.surrounding.row.VenueLocationRow;
 import com.catticket.surrounding.row.VenueRow;
 
 /**
@@ -94,6 +96,49 @@ class SurroundingMapperTest {
 		List<LockerRow> rows = mapper.findLockersByStationIds(List.of(a, b));
 
 		assertThat(rows).containsExactly(new LockerRow(a, "1번 출입구 주변"), new LockerRow(b, "10번 출입구"));
+	}
+
+	@Test
+	void publicVenuesInBoundsHaveLocationAndPublicPerformances() {
+		LocalDate today = LocalDate.of(2026, 11, 30);
+		long in = venue("FC000001", "샤롯데씨어터", "37.511044", "127.099164");
+		long edge = venue("FC000002", "끝 극장", "37.520000", "127.090000");
+		long out = venue("FC000003", "먼 극장", "37.600000", "127.099164");
+		long noPublic = venue("FC000004", "끝난 극장", "37.511000", "127.099000");
+		long hiddenOnly = venue("FC000005", "숨김 극장", "37.511000", "127.099100");
+		jdbc.update("INSERT INTO venue (kopis_venue_id, name) VALUES ('FC000006', '좌표 없는 극장')");
+		long noLocation = jdbc.queryForObject("SELECT id FROM venue WHERE kopis_venue_id = 'FC000006'", Long.class);
+		performance("PF1", in, today, today, true, false);
+		performance("PF2", edge, today.plusDays(180), today.plusDays(200), true, false);
+		performance("PF3", out, today, today, true, false);
+		performance("PF4", noPublic, today.minusDays(5), today.minusDays(1), true, false);
+		performance("PF5", hiddenOnly, today, today, true, true);
+		performance("PF6", noLocation, today, today, true, false);
+		performance("PF7", noPublic, today.plusDays(181), today.plusDays(200), true, false);
+		performance("PF8", noPublic, today, today, false, false);
+
+		List<VenueLocationRow> rows = mapper.findPublicVenuesInBounds(new GeoBounds(new BigDecimal("37.500000"),
+				new BigDecimal("37.520000"), new BigDecimal("127.090000"), new BigDecimal("127.200000")), today);
+
+		// 四角の端は含む。公開中の公演（03 の 1.6）がない会場・座標のない会場は出ない
+		assertThat(rows).extracting(VenueLocationRow::venueId).containsExactlyInAnyOrder("FC000001", "FC000002");
+		VenueLocationRow first = rows.stream().filter(r -> r.venueId().equals("FC000001")).findFirst().orElseThrow();
+		assertThat(first.name()).isEqualTo("샤롯데씨어터");
+		assertThat(first.latitude()).isEqualTo(new BigDecimal("37.511044"));
+		assertThat(first.longitude()).isEqualTo(new BigDecimal("127.099164"));
+	}
+
+	private long venue(String kopisId, String name, String lat, String lng) {
+		jdbc.update("INSERT INTO venue (kopis_venue_id, name, latitude, longitude) VALUES (?, ?, ?, ?)", kopisId, name,
+				new BigDecimal(lat), new BigDecimal(lng));
+		return jdbc.queryForObject("SELECT id FROM venue WHERE kopis_venue_id = ?", Long.class, kopisId);
+	}
+
+	private void performance(String kopisId, long venueId, LocalDate start, LocalDate end, boolean seoul,
+			boolean hidden) {
+		jdbc.update("INSERT INTO performance (kopis_performance_id, venue_id, title, start_date, end_date, genre_code,"
+				+ " is_seoul, is_hidden, collected_at) VALUES (?, ?, '공연', ?, ?, 'AAAA', ?, ?, '2026-11-30 06:00:00')",
+				kopisId, venueId, start, end, seoul, hidden);
 	}
 
 }

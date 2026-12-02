@@ -19,4 +19,22 @@
     GROUP BY performance_id
   </select>
 
+  <resultMap id="reviewRow" type="com.catticket.review.row.ReviewRow">
+    <constructor>
+      <idArg column="id" name="reviewId" javaType="_long"/>
+      <arg column="rating" name="rating" javaType="_int"/>
+      <arg column="body" name="body" javaType="string"/>
+      <arg column="nickname" name="nickname" javaType="string"/>
+      <arg column="created_at" name="createdAt" javaType="java.time.LocalDateTime"/>
+    </constructor>
+  </resultMap>
+
+  <select id="findByUserAndPerformance" resultMap="reviewRow">
+    SELECT r.id, r.rating, r.body, u.nickname, r.created_at
+    FROM review r
+    JOIN app_user u ON u.id = r.user_id
+    WHERE r.user_id = #{userId}
+      AND r.performance_id = #{performanceId}
+  </select>
+
 </mapper>

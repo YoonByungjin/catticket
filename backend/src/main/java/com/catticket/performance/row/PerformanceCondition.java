@@ -22,6 +22,12 @@ public record PerformanceCondition(LocalDate today, LocalDate from, LocalDate to
 		statuses = statuses == null ? List.of() : List.copyOf(statuses);
 	}
 
+	/** API-01 のページの位置を付けた同じ条件（count と search で条件を食い違わせないため） */
+	public PerformanceCondition withPage(int pageLimit, int pageOffset) {
+		return new PerformanceCondition(today, from, to, districts, swLat, swLng, neLat, neLng, venueId, genres,
+				statuses, keywordLike, lang, pageLimit, pageOffset);
+	}
+
 	// 以下は Mapper XML の <if> から _parameter.xxx() で呼ぶ（条件の判定を Java の側にまとめる）
 
 	public boolean hasDistricts() {

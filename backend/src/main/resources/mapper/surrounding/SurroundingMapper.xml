@@ -26,4 +26,17 @@
     ORDER BY id
   </select>
 
+  <!-- idx_venue_location を使う四角の絞り込み（BETWEEN なので座標のない会場は出ない。P-11） -->
+  <select id="findPublicVenuesInBounds" resultType="com.catticket.surrounding.row.VenueLocationRow">
+    SELECT v.kopis_venue_id AS venue_id, v.name, v.latitude, v.longitude
+    FROM venue v
+    WHERE v.latitude BETWEEN #{bounds.minLatitude} AND #{bounds.maxLatitude}
+      AND v.longitude BETWEEN #{bounds.minLongitude} AND #{bounds.maxLongitude}
+      AND EXISTS (
+        SELECT 1 FROM performance_effective pe
+        WHERE pe.venue_id = v.id
+          AND <include refid="com.catticket.common.db.SharedSql.publicCondition"/>
+      )
+  </select>
+
 </mapper>

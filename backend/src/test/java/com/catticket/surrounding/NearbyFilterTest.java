@@ -11,8 +11,10 @@ import com.catticket.common.geo.GeoBounds;
 import com.catticket.common.geo.GeoDistance;
 import com.catticket.surrounding.NearbyFilter.NearbyLocker;
 import com.catticket.surrounding.NearbyFilter.NearbyStation;
+import com.catticket.surrounding.NearbyFilter.NearbyVenueLocation;
 import com.catticket.surrounding.row.LockerRow;
 import com.catticket.surrounding.row.StationRow;
+import com.catticket.surrounding.row.VenueLocationRow;
 
 class NearbyFilterTest {
 
@@ -89,6 +91,22 @@ class NearbyFilterTest {
 		assertThat(b.minLatitude()).isLessThan(LAT);
 		assertThat(b.minLongitude()).isLessThan(LNG);
 		assertThat(b.maxLongitude()).isGreaterThan(LNG);
+	}
+
+	@Test
+	void venuesAtBoundaryDistancesAreSortedByDistanceThenVenueId() {
+		List<NearbyVenueLocation> result = NearbyFilter.venues(LAT, LNG,
+				List.of(venue("FC3", 499.9), venue("FC4", 500.1), venue("FC2", 100), venue("FC1", 100)));
+
+		// 500m 以下（丸める前）だけ。距離 → 会場 ID の順（03 の API-05）
+		assertThat(result).extracting(n -> n.venue().venueId()).containsExactly("FC1", "FC2", "FC3");
+		assertThat(result.get(0).distanceMeters()).isEqualTo(100);
+		// 判定は丸める前、表示は四捨五入（499.9 → 500）
+		assertThat(result.get(2).distanceMeters()).isEqualTo(500);
+	}
+
+	private static VenueLocationRow venue(String venueId, double metersNorth) {
+		return new VenueLocationRow(venueId, "극장", northOf(metersNorth), LNG);
 	}
 
 }
