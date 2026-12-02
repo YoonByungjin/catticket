@@ -1,0 +1,62 @@
+@if (meta(); as m) {
+  <!-- 02 の SC-03: タブの見出しのすぐ下に基準のラベル。全国基準のときだけ説明の文 -->
+  @if (m.basis) {
+    <div class="ct-basis">
+      <span class="ct-basis__label">{{ basisKey(m.basis) | translate }}</span>
+      @if (m.basis === 'NATIONAL') {
+        <p class="ct-basis__note">{{ 'rankings.trend.nationalNote' | translate }}</p>
+      }
+    </div>
+  }
+  <p class="ct-aggregation">
+    {{ 'rankings.aggregationPeriod' | translate }}
+    <app-date-range [start]="m.period.start" [end]="m.period.end" />
+  </p>
+}
+
+@switch (state()) {
+  @case ('loading') {
+    <!-- 07 の 4.7: 行と同じ形の枠を3つ。基準・集計期間はまだ出さない -->
+    <div class="ct-trend" aria-busy="true">
+      @for (n of [1, 2, 3]; track n) {
+        <div class="ct-trend__row ct-trend__row--skeleton">
+          <div class="ct-trend__skeleton-name"></div>
+          <div class="ct-trend__track ct-trend__track--skeleton"></div>
+        </div>
+      }
+    </div>
+  }
+  @case ('error') {
+    <div class="ct-message">
+      <p class="ct-message__text ct-message__text--error">
+        {{ 'state.loadError' | translate }}
+      </p>
+      <button mat-stroked-button type="button" (click)="reload()">
+        {{ 'state.reload' | translate }}
+      </button>
+    </div>
+  }
+  @case ('empty') {
+    <div class="ct-message">
+      <p class="ct-message__text">{{ 'rankings.trend.empty' | translate }}</p>
+    </div>
+  }
+  @case ('ready') {
+    <ul class="ct-trend">
+      @for (row of rows(); track row.genre) {
+        <li class="ct-trend__row">
+          <div class="ct-trend__head">
+            <span class="ct-trend__name">{{ row.label }}</span>
+            <span class="ct-trend__share">{{ row.share }}</span>
+          </div>
+          <!-- 割合は文字で読まれるので、棒は飾り（07 の 4.7） -->
+          <div class="ct-trend__track" aria-hidden="true">
+            @if (row.barWidth !== null) {
+              <div class="ct-trend__bar" [style.width.%]="row.barWidth"></div>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+}

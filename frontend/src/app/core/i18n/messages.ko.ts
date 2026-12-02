@@ -59,7 +59,10 @@ export const ko = {
 
   // SC-03 人気・トレンド（02 の SC-03、07 の 4.6）
   'rankings.title': '인기·트렌드',
+  // タブの名前。tab.* は長い名前（見出し・読み上げ）、tabShort.* はタブに出す短い名前
+  // （幅 360px で3つのタブを1行に入れるため。02 の SC-03、Issue #52 の決定 R2-3）
   'rankings.tab.ranking': '인기 순위',
+  'rankings.tabShort.ranking': '순위',
   'rankings.period': '기간',
   'rankings.period.daily': '일간',
   'rankings.period.weekly': '주간',
@@ -69,4 +72,28 @@ export const ko = {
   // 順位の数字の読み上げ（見えない文言）
   'rankings.rank': '{rank}위',
   'rankings.empty': '이 기간의 순위 데이터가 없습니다',
+
+  // 人気急上昇のタブ（02 の SC-03・P-17、07 の 4.6・5.）
+  'rankings.tab.rising': '인기 급상승',
+  'rankings.tabShort.rising': '급상승',
+  // 2行目の集計期間のラベル。02 の P-17 の文言の「비교할 기간」に合わせる
+  'rankings.rising.previousPeriod': '비교할 기간',
+  'rankings.rising.new': 'NEW',
+  'rankings.rising.up': '▲{rise}',
+  // 上がった公演が0件のときの「-」と、その読み上げ（02 の SC-03、01 の F-33 ⑪）
+  'rankings.rising.none': '-',
+  'rankings.rising.noneLabel': '순위 상승 없음',
+  // {period} は直前の期間の集計期間（P-18 の形）
+  'rankings.rising.noPrevious':
+    '비교할 기간({period})의 순위 데이터가 없어 인기 급상승을 표시할 수 없습니다',
+
+  // ジャンル別トレンドのタブ（02 の SC-03、07 の 4.7・5.）
+  'rankings.tab.trend': '장르별 트렌드',
+  'rankings.tabShort.trend': '트렌드',
+  'rankings.trend.basis.SEOUL': '서울 기준',
+  'rankings.trend.basis.NATIONAL': '전국 기준',
+  'rankings.trend.nationalNote': '서울만의 집계를 얻을 수 없어 전국 예매로 계산했습니다',
+  // 割合。小数第1位と半角の %（07 の 4.7）
+  'rankings.trend.share': '{share}%',
+  'rankings.trend.empty': '이 기간의 통계 데이터가 없습니다',
 } as const satisfies Record<string, string>;

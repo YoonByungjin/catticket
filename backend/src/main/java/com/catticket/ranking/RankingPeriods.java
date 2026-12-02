@@ -4,6 +4,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Objects;
 
 import com.catticket.common.code.PeriodType;
 import com.catticket.common.display.Period;
@@ -33,6 +34,32 @@ public final class RankingPeriods {
 				new RankingTarget(PeriodType.WEEKLY, week(lastWeek.minusWeeks(1))),
 				new RankingTarget(PeriodType.MONTHLY, month(lastMonth)),
 				new RankingTarget(PeriodType.MONTHLY, month(lastMonth.minusMonths(1))));
+	}
+
+	/**
+	 * 暦の上で1つ前の期間（03 の 4.9・API-21、06 の 4.4）。日次は前日、週次は7日前の月曜〜前の日曜、月次は前の月。
+	 *
+	 * @param currentStart 現在の期間の初日。週次は月曜日、月次は 1 日であること
+	 * @throws IllegalArgumentException 週次で月曜日でない・月次で 1 日でないとき（保存した期間では DB の CHECK で起きない）
+	 */
+	public static Period previous(PeriodType type, LocalDate currentStart) {
+		Objects.requireNonNull(type, "type");
+		Objects.requireNonNull(currentStart, "currentStart");
+		return switch (type) {
+			case DAILY -> day(currentStart.minusDays(1));
+			case WEEKLY -> {
+				if (currentStart.getDayOfWeek() != DayOfWeek.MONDAY) {
+					throw new IllegalArgumentException(type + " の初日が月曜日ではない: " + currentStart);
+				}
+				yield week(currentStart.minusWeeks(1));
+			}
+			case MONTHLY -> {
+				if (currentStart.getDayOfMonth() != 1) {
+					throw new IllegalArgumentException(type + " の初日が 1 日ではない: " + currentStart);
+				}
+				yield month(currentStart.minusMonths(1));
+			}
+		};
 	}
 
 	private static Period day(LocalDate date) {
