@@ -1,0 +1,38 @@
+@use '../rankings-common';
+
+.ct-periods {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+// 変化の表示の下に現在の順位を縦に置く
+.ct-row__marker {
+  display: flex;
+  flex: 0 0 rankings-common.$rank-column-width;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+// 07 の 5.: 3つとも同じ場所・同じ文字の大きさ。色と背景の有無で区別する（文字でも区別できる）
+.ct-movement {
+  padding: 2px 6px;
+  border-radius: var(--mat-sys-corner-small);
+  font: var(--mat-sys-label-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ct-movement--new {
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-tertiary);
+}
+
+.ct-movement--up {
+  color: var(--ct-success);
+}
+
+.ct-movement--none {
+  color: var(--mat-sys-on-surface-variant);
+}

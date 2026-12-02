@@ -1,55 +1,39 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatChipSelectionChange, MatChipsModule } from '@angular/material/chips';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ALL_GENRES, GENRE_CODES, isGenreCode } from '../../core/code/genre';
-import { LanguageService } from '../../core/i18n/language.service';
-import { MessageKey } from '../../core/i18n/messages';
+import { ALL_GENRES, isGenreCode } from '../../core/code/genre';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { ViewportService } from '../../core/viewport/viewport.service';
-import { DateRange } from '../../shared/date-range/date-range';
-import { PerformanceCard } from '../../shared/performance-card/performance-card';
-import { RankingService } from './ranking.service';
-import {
-  RANKING_PERIODS,
-  RankingGenre,
-  RankingPeriod,
-  RankingResponse,
-  isRankingPeriod,
-} from './ranking.types';
+import { RankingFilters } from './ranking-filters/ranking-filters';
+import { RankingTab } from './ranking-tab/ranking-tab';
+import { RisingTab } from './rising-tab/rising-tab';
+import { TrendTab } from './trend-tab/trend-tab';
+import { RankingGenre, RankingPeriod, isRankingPeriod } from './ranking.types';
 
-/** URL の tab の値。人気急上昇・ジャンル別トレンドのタブは、その機能を実装するまで出さない（02 の SC-03） */
-export const RANKING_TAB = 'ranking';
+/** URL の tab の値（02 の SC-03）。並びはタブの並び */
+export const RANKINGS_TABS = ['ranking', 'rising', 'trend'] as const;
+
+export type RankingsTab = (typeof RANKINGS_TABS)[number];
+
+/** URL に tab がない・知らない値のときのタブ（02 の SC-03） */
+export const DEFAULT_RANKINGS_TAB: RankingsTab = 'ranking';
 
 /** URL に期間がないときの期間（試作 SC-03 の選択の状態に合わせる） */
 export const DEFAULT_RANKING_PERIOD: RankingPeriod = 'weekly';
 
-/** 一覧の状態（02 の 3.6・SC-03） */
-export type RankingViewState = 'loading' | 'error' | 'empty' | 'ready';
+export function isRankingsTab(value: unknown): value is RankingsTab {
+  return (RANKINGS_TABS as readonly unknown[]).includes(value);
+}
 
 /**
- * SC-03 人気・トレンド（02 の SC-03、07 の 3.・4.6）。いまは「人気順位」のタブだけ（F-29）。
+ * SC-03 人気・トレンド（02 の SC-03、07 の 3.・4.6・4.7）。
+ * 「人気順位」（F-29）・「人気急上昇」（F-33）・「ジャンル別トレンド」（F-34）のタブ。
  * タブ・期間・ジャンルは URL のクエリ（tab・period・genre）に持ち、ルートの入力として受け取る
  * （withComponentInputBinding）。知らない値は既定の値として扱う。
+ * 各タブの中身は選ばれたときに作る（matTabContent）ので、API は表示しているタブの分だけ呼ぶ。
  */
 @Component({
   selector: 'app-rankings-page',
-  imports: [
-    MatTabsModule,
-    MatButtonToggleModule,
-    MatChipsModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatButtonModule,
-    TranslatePipe,
-    DateRange,
-    PerformanceCard,
-  ],
+  imports: [MatTabsModule, TranslatePipe, RankingFilters, RankingTab, RisingTab, TrendTab],
   templateUrl: './rankings-page.html',
   styleUrl: './rankings-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,14 +41,17 @@ export type RankingViewState = 'loading' | 'error' | 'empty' | 'ready';
 export class RankingsPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly language = inject(LanguageService);
-  private readonly rankingService = inject(RankingService);
 
-  protected readonly handset = inject(ViewportService).handset;
-
-  /** URL のクエリ period・genre の生の値（ルートの入力。知らない値は selectedPeriod・selectedGenre で既定にする） */
+  /** URL のクエリ tab・period・genre の生の値（ルートの入力。知らない値は selected* で既定にする） */
+  readonly tab = input<string>();
   readonly period = input<string>();
   readonly genre = input<string>();
+
+  protected readonly selectedTab = computed<RankingsTab>(() => {
+    const value = this.tab();
+    return isRankingsTab(value) ? value : DEFAULT_RANKINGS_TAB;
+  });
+  protected readonly selectedTabIndex = computed(() => RANKINGS_TABS.indexOf(this.selectedTab()));
 
   protected readonly selectedPeriod = computed<RankingPeriod>(() => {
     const value = this.period();
@@ -75,72 +62,30 @@ export class RankingsPage {
     return isGenreCode(value) ? value : ALL_GENRES;
   });
 
-  protected readonly periods = RANKING_PERIODS;
-  protected readonly genres: readonly RankingGenre[] = [ALL_GENRES, ...GENRE_CODES];
-
-  /** API-20。期間・ジャンル・言語が変わるたびに取り直す（集計期間もそれに合わせて変わる。02 の SC-03） */
-  protected readonly ranking = rxResource({
-    params: () => ({
-      period: this.selectedPeriod(),
-      genre: this.selectedGenre(),
-      lang: this.language.lang(),
-    }),
-    stream: ({ params }) => this.rankingService.getRanking(params),
-  });
-
-  private readonly response = computed<RankingResponse | undefined>(() =>
-    this.ranking.hasValue() ? this.ranking.value() : undefined,
-  );
-
-  protected readonly state = computed<RankingViewState>(() => {
-    if (this.ranking.isLoading()) {
-      return 'loading';
+  /**
+   * タブを選んだとき。mat-tab-group は URL から選択を変えたときにも通知するので、
+   * いまのタブと同じなら移動しない（戻るボタンなどで履歴が増えないように）
+   */
+  protected selectTabIndex(index: number): void {
+    const tab = RANKINGS_TABS[index];
+    if (tab && tab !== this.selectedTab()) {
+      this.updateQuery(tab, this.selectedPeriod(), this.selectedGenre());
     }
-    if (this.ranking.status() === 'error') {
-      return 'error';
-    }
-    return (this.response()?.items.length ?? 0) > 0 ? 'ready' : 'empty';
-  });
-
-  protected readonly items = computed(() => this.response()?.items ?? []);
-
-  /** 表示している順位の集計期間（F-29 ④）。表示できる期間がない・読み込み中・エラーのときは null */
-  protected readonly aggregationPeriod = computed(() => {
-    const state = this.state();
-    return state === 'ready' || state === 'empty' ? (this.response()?.period ?? null) : null;
-  });
-
-  protected periodKey(period: RankingPeriod): MessageKey {
-    return `rankings.period.${period}`;
-  }
-
-  protected genreLabel(genre: RankingGenre): string {
-    return this.language.t(`genre.${genre}`);
   }
 
   protected selectPeriod(period: RankingPeriod): void {
-    this.updateQuery(period, this.selectedGenre());
+    this.updateQuery(this.selectedTab(), period, this.selectedGenre());
   }
 
   protected selectGenre(genre: RankingGenre): void {
-    this.updateQuery(this.selectedPeriod(), genre);
+    this.updateQuery(this.selectedTab(), this.selectedPeriod(), genre);
   }
 
-  /** PC 表示のチップ。利用者が選んだときだけ反応する（ほかのチップの選択が外れた通知は無視する） */
-  protected onChipSelection(event: MatChipSelectionChange): void {
-    if (event.selected && event.isUserInput) {
-      this.selectGenre(event.source.value as RankingGenre);
-    }
-  }
-
-  protected reload(): void {
-    this.ranking.reload();
-  }
-
-  private updateQuery(period: RankingPeriod, genre: RankingGenre): void {
+  /** URL のクエリはいつも tab・period・genre の3つ。トレンドのタブでも period・genre を残す（02 の SC-03） */
+  private updateQuery(tab: RankingsTab, period: RankingPeriod, genre: RankingGenre): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: RANKING_TAB, period, genre },
+      queryParams: { tab, period, genre },
     });
   }
 }

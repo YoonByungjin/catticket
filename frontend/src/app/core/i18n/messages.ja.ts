@@ -89,6 +89,7 @@ export const ja: Messages = {
 
   'rankings.title': '人気・トレンド',
   'rankings.tab.ranking': '人気順位',
+  'rankings.tabShort.ranking': '順位',
   'rankings.period': '期間',
   'rankings.period.daily': '日次',
   'rankings.period.weekly': '週次',
@@ -164,4 +165,22 @@ export const ja: Messages = {
   'detail.openRun': 'オープンラン',
   'detail.rankings': '人気順位',
   'detail.rankingLine': '{period}・{genre} {rank}位',
+
+  'rankings.tab.rising': '人気急上昇',
+  'rankings.tabShort.rising': '急上昇',
+  'rankings.rising.previousPeriod': '比べる期間',
+  'rankings.rising.new': 'NEW',
+  'rankings.rising.up': '▲{rise}',
+  'rankings.rising.none': '-',
+  'rankings.rising.noneLabel': '順位の上昇なし',
+  'rankings.rising.noPrevious':
+    '比べる期間（{period}）の順位データがないため、人気急上昇を表示できません',
+
+  'rankings.tab.trend': 'ジャンル別トレンド',
+  'rankings.tabShort.trend': 'トレンド',
+  'rankings.trend.basis.SEOUL': 'ソウル基準',
+  'rankings.trend.basis.NATIONAL': '全国基準',
+  'rankings.trend.nationalNote': 'ソウルだけの集計を取得できないため、全国の予約で計算しています',
+  'rankings.trend.share': '{share}%',
+  'rankings.trend.empty': 'この期間の統計データがありません',
 };

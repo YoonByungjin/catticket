@@ -10,6 +10,22 @@
     </constructor>
   </resultMap>
 
+  <resultMap id="period" type="com.catticket.common.display.Period">
+    <constructor>
+      <arg column="period_start" name="start" javaType="java.time.LocalDate"/>
+      <arg column="period_end" name="end" javaType="java.time.LocalDate"/>
+    </constructor>
+  </resultMap>
+
+  <resultMap id="genreTrendRow" type="com.catticket.ranking.row.GenreTrendRow">
+    <constructor>
+      <arg column="genre_code" name="genreCode" javaType="string"/>
+      <arg column="booking_count" name="bookingCount" javaType="_long"/>
+      <arg column="share" name="share" javaType="java.math.BigDecimal"/>
+      <arg column="basis" name="basis" javaType="string"/>
+    </constructor>
+  </resultMap>
+
   <resultMap id="rankingEntryRow" type="com.catticket.ranking.row.RankingEntryRow">
     <constructor>
       <arg column="provider_rank" name="providerRank" javaType="_int"/>
@@ -53,6 +69,35 @@
       AND pe.is_hidden = FALSE
     ORDER BY re.provider_rank, re.kopis_performance_id
     LIMIT #{limit}
+  </select>
+
+  <!--
+    直前の期間の完了の記録（uk_ranking_collection_type_genre_start で 0〜1 行）。
+    直前の期間は現在の期間より前なので、period_end &lt; today の条件は付けない。
+  -->
+  <select id="findCollection" resultMap="collectionRow">
+    SELECT id, period_start, period_end
+    FROM ranking_collection
+    WHERE period_type = #{periodType}
+      AND genre_code = #{genreCode}
+      AND period_start = #{periodStart}
+  </select>
+
+  <!-- period_start DESC は末日が同じで初日の違う行が残っていたときに1つに決めるため -->
+  <select id="findLatestGenreTrendPeriod" resultMap="period">
+    SELECT period_start, period_end
+    FROM genre_trend
+    ORDER BY period_end DESC, period_start DESC
+    LIMIT 1
+  </select>
+
+  <!-- 保存した値（小数第6位）で並べる。丸めは単調なので、丸めた後も大きい順のまま -->
+  <select id="findGenreTrends" resultMap="genreTrendRow">
+    SELECT genre_code, booking_count, share, basis
+    FROM genre_trend
+    WHERE period_start = #{start}
+      AND period_end = #{end}
+    ORDER BY share DESC, genre_code
   </select>
 
 </mapper>

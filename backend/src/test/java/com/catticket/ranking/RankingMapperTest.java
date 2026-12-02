@@ -2,6 +2,7 @@ package com.catticket.ranking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import com.catticket.common.code.PeriodType;
 import com.catticket.common.display.Period;
 import com.catticket.ranking.row.CollectionRow;
+import com.catticket.ranking.row.GenreTrendRow;
 import com.catticket.ranking.row.RankingEntryRow;
 
 /**
@@ -163,6 +165,70 @@ class RankingMapperTest {
 
 		assertThat(rankingMapper.findTopVisible(c, 2)).extracting(RankingEntryRow::performanceId)
 			.containsExactly("PFRK01", "PFRK04");
+	}
+
+	@Test
+	void findCollectionMatchesTypeGenreAndStartOnly() {
+		long w = insertCollection("WEEKLY", "GGGA", "2026-11-09", "2026-11-15");
+		insertCollection("WEEKLY", "ALL", "2026-11-09", "2026-11-15");
+		insertCollection("WEEKLY", "GGGA", "2026-11-16", "2026-11-22");
+		insertCollection("MONTHLY", "GGGA", "2026-11-01", "2026-11-30");
+		long d = insertCollection("DAILY", "GGGA", "2026-11-09", "2026-11-09");
+
+		assertThat(rankingMapper.findCollection(PeriodType.WEEKLY, "GGGA", LocalDate.of(2026, 11, 9)))
+			.contains(new CollectionRow(w, LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 15)));
+		assertThat(rankingMapper.findCollection(PeriodType.DAILY, "GGGA", LocalDate.of(2026, 11, 9)))
+			.contains(new CollectionRow(d, LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 9)));
+		// ほかの種類・ジャンル・初日では空
+		assertThat(rankingMapper.findCollection(PeriodType.MONTHLY, "GGGA", LocalDate.of(2026, 11, 9))).isEmpty();
+		assertThat(rankingMapper.findCollection(PeriodType.WEEKLY, "AAAA", LocalDate.of(2026, 11, 9))).isEmpty();
+		assertThat(rankingMapper.findCollection(PeriodType.WEEKLY, "GGGA", LocalDate.of(2026, 11, 2))).isEmpty();
+	}
+
+	@Test
+	void latestGenreTrendPeriodIsEmptyWithoutRows() {
+		assertThat(rankingMapper.findLatestGenreTrendPeriod()).isEmpty();
+	}
+
+	@Test
+	void latestGenreTrendPeriodHasNewestEnd() {
+		insertTrend("2026-10-27", "2026-11-25", "GGGA", 10, "50.000000", "NATIONAL");
+		insertTrend("2026-10-28", "2026-11-26", "GGGA", 10, "50.000000", "NATIONAL");
+		insertTrend("2026-10-26", "2026-11-24", "GGGA", 10, "50.000000", "NATIONAL");
+		// 末日が同じなら初日の新しい方（06 の 4.4）
+		insertTrend("2026-10-20", "2026-11-26", "GGGA", 10, "50.000000", "NATIONAL");
+
+		assertThat(rankingMapper.findLatestGenreTrendPeriod())
+			.contains(new Period(LocalDate.of(2026, 10, 28), LocalDate.of(2026, 11, 26)));
+	}
+
+	@Test
+	void genreTrendsOfPeriodOrderedByShareThenCode() {
+		insertTrend("2026-10-28", "2026-11-26", "AAAA", 300, "30.000000", "SEOUL");
+		insertTrend("2026-10-28", "2026-11-26", "GGGA", 412, "41.234567", "SEOUL");
+		// 同じ割合はジャンルのコードの順
+		insertTrend("2026-10-28", "2026-11-26", "CCCA", 144, "14.382716", "SEOUL");
+		insertTrend("2026-10-28", "2026-11-26", "BBBC", 144, "14.382716", "SEOUL");
+		insertTrend("2026-10-28", "2026-11-26", "EEEB", 0, "0.000000", "SEOUL");
+		// ほかの期間の行は出ない
+		insertTrend("2026-10-27", "2026-11-25", "GGGA", 999, "99.000000", "SEOUL");
+		insertTrend("2026-10-27", "2026-11-26", "AAAA", 999, "99.000000", "SEOUL");
+
+		List<GenreTrendRow> rows = rankingMapper
+			.findGenreTrends(new Period(LocalDate.of(2026, 10, 28), LocalDate.of(2026, 11, 26)));
+
+		assertThat(rows).containsExactly(new GenreTrendRow("GGGA", 412, new BigDecimal("41.234567"), "SEOUL"),
+				new GenreTrendRow("AAAA", 300, new BigDecimal("30.000000"), "SEOUL"),
+				new GenreTrendRow("BBBC", 144, new BigDecimal("14.382716"), "SEOUL"),
+				new GenreTrendRow("CCCA", 144, new BigDecimal("14.382716"), "SEOUL"),
+				new GenreTrendRow("EEEB", 0, new BigDecimal("0.000000"), "SEOUL"));
+		assertThat(rankingMapper.findGenreTrends(new Period(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30))))
+			.isEmpty();
+	}
+
+	private void insertTrend(String start, String end, String genre, int bookingCount, String share, String basis) {
+		jdbcTemplate.update("INSERT INTO genre_trend (period_start, period_end, genre_code, booking_count, share, basis)"
+				+ " VALUES (?, ?, ?, ?, ?, ?)", start, end, genre, bookingCount, new BigDecimal(share), basis);
 	}
 
 	private long insertCollection(String type, String genre, String start, String end) {

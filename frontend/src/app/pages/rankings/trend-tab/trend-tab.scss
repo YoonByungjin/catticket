@@ -1,0 +1,90 @@
+@use '../rankings-common';
+
+// 07 の 5.: primary-container のラベル、説明の文は body-small
+.ct-basis {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.ct-basis__label {
+  padding: 2px 8px;
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font: var(--mat-sys-label-medium);
+}
+
+.ct-basis__note {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// 07 の 4.7: 行の並びは最大 640px で左寄せ（スマホ表示はその幅いっぱい）、行と行の間 12px
+.ct-trend {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// 1段目（名前と割合）と横棒の間 4px
+.ct-trend__row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ct-trend__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+}
+
+// 名前の側だけが折り返す
+.ct-trend__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.ct-trend__share {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+// 下地の全幅が 100%。棒・下地とも高さ 8px で全体を丸める。動きは付けない
+.ct-trend__track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--mat-sys-corner-full);
+  background: var(--mat-sys-surface-container);
+}
+
+.ct-trend__bar {
+  // share が 0 より大きく、計算した幅が 2px 未満のときも棒が見えるように
+  min-width: 2px;
+  height: 100%;
+  border-radius: var(--mat-sys-corner-full);
+  background: var(--mat-sys-primary);
+}
+
+// 07 の 4.7 の読み込み中: 1段目に 80px × 16px（角 4px）、2段目に下地と同じ形
+.ct-trend__skeleton-name {
+  width: 80px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--ct-placeholder);
+}
+
+.ct-trend__track--skeleton {
+  background: var(--ct-placeholder);
+}
