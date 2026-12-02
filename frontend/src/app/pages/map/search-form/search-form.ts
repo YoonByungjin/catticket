@@ -27,7 +27,7 @@ import {
   StatusFilter,
   VenueCandidate,
 } from '../../../api/performance/performance.types';
-import { SEOUL_DISTRICTS } from '../../../core/code/district';
+import { SEOUL_DISTRICTS, SeoulDistrict } from '../../../core/code/district';
 import { GENRE_CODES, GenreCode } from '../../../core/code/genre';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { MessageKey } from '../../../core/i18n/messages';
@@ -173,6 +173,10 @@ export class SearchForm {
 
   protected genreKey(code: GenreCode): MessageKey {
     return `genre.${code}`;
+  }
+
+  protected districtKey(district: SeoulDistrict): MessageKey {
+    return `district.${district}`;
   }
 
   protected statusKey(status: StatusFilter): MessageKey {

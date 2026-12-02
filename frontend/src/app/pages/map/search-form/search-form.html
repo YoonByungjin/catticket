@@ -46,11 +46,8 @@
           <mat-label>{{ 'search.district' | translate }}</mat-label>
           <mat-select formControlName="districts" multiple>
             @for (district of districts; track district) {
-              <!-- 区の名前は 02 の 3.4 で画面の辞書の対象。日本語の名前は M-21 で決める（02 の 3.4 の表を待っている）。
-                   それまでは原文（韓国語）を出す -->
-              <mat-option [value]="district"
-                ><span lang="ko">{{ district }}</span></mat-option
-              >
+              <!-- 区の名前は画面の辞書で表示言語の名前にする（02 の 3.4、M-21）。API に送る値は韓国語の名前のまま -->
+              <mat-option [value]="district">{{ districtKey(district) | translate }}</mat-option>
             }
           </mat-select>
         </mat-form-field>

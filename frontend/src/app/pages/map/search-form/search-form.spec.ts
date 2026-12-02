@@ -110,6 +110,43 @@ describe('SearchForm (02 SC-01 search conditions)', () => {
     ]);
   });
 
+  describe('district names (02 3.4, M-21)', () => {
+    /** 区の選択肢を開いて、選択肢の要素を返す（選択肢はオーバーレイに出る） */
+    async function openDistricts(view: View): Promise<HTMLElement[]> {
+      (
+        view.el.querySelector(
+          'mat-select[formcontrolname="districts"] .mat-mdc-select-trigger',
+        ) as HTMLElement
+      ).click();
+      await view.fixture.whenStable();
+      return Array.from(document.querySelectorAll('mat-option')) as HTMLElement[];
+    }
+
+    it('shows the Japanese names and sends the Korean name to the API', async () => {
+      TestBed.inject(LanguageService).switchTo('ja');
+      const view = await create();
+      const options = await openDistricts(view);
+      expect(options).toHaveLength(25);
+      expect(options[0].textContent?.trim()).toBe('鍾路区');
+      expect(options[13].textContent?.trim()).toBe('麻浦区');
+      // 日本語の名前なので韓国語の lang は付けない
+      expect(options.some((o) => o.querySelector('[lang="ko"]'))).toBe(false);
+
+      options[0].click();
+      options[13].click();
+      await view.fixture.whenStable();
+      submit(view.el);
+      expect(view.emitted[0].districts).toEqual(['종로구', '마포구']);
+    });
+
+    it('shows the Korean names as is in Korean', async () => {
+      const view = await create();
+      const options = await openDistricts(view);
+      expect(options[0].textContent?.trim()).toBe('종로구');
+      expect(options[24].textContent?.trim()).toBe('강동구');
+    });
+  });
+
   it('clears the previous place value when another place mode is chosen (P-04)', async () => {
     const { fixture, el, form, emitted } = await create();
     form.patchValue({ districts: ['종로구'] });
