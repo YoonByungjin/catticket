@@ -2,6 +2,7 @@ package com.catticket.collect.batch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -35,6 +36,8 @@ import com.catticket.collect.GenreTrendStep;
 import com.catticket.collect.MissingPerformanceStep;
 import com.catticket.collect.PerformanceCollectStep;
 import com.catticket.collect.RankingCollectStep;
+import com.catticket.collect.RankingPlan;
+import com.catticket.collect.row.RankingCollectionKey;
 import com.catticket.collect.client.KopisCallPolicy;
 import com.catticket.common.batch.BatchContext;
 import com.catticket.common.batch.BatchJobRunner;
@@ -44,6 +47,9 @@ import com.catticket.common.batch.StepResult;
 import com.catticket.common.batch.StepRun;
 import com.catticket.common.batch.StepSummary;
 import com.catticket.common.batch.TaskName;
+import com.catticket.common.code.Genre;
+import com.catticket.ranking.RankingPeriods;
+import com.catticket.ranking.RankingTarget;
 import com.catticket.translation.TranslationStep;
 
 /**
@@ -82,6 +88,27 @@ class DailyCollectJobTest {
 
 	private final DailyCollectJob job = new DailyCollectJob(runner, recorder, clock, s1, s2, s3, s4, s6, s7, policy);
 
+	/** 前日の 10 組だけが終わっていない計画（ふだんの日） */
+	private static final RankingPlan PLAN = plan(10);
+
+	/** すべての組が終わっている計画 */
+	private static final RankingPlan NO_PLAN = plan(0);
+
+	// 後ろの期間から順に完了にして、計画の回数を open にする
+	private static RankingPlan plan(int open) {
+		List<RankingTarget> targets = RankingPeriods.collectTargets(CTX.today());
+		List<RankingCollectionKey> keys = new ArrayList<>();
+		for (RankingTarget t : targets) {
+			keys.add(new RankingCollectionKey(t.type(), RankingCollectionKey.ALL, t.period()));
+			for (Genre g : Genre.values()) {
+				keys.add(new RankingCollectionKey(t.type(), g.code(), t.period()));
+			}
+		}
+		RankingPlan plan = new RankingPlan(targets, java.util.Set.copyOf(keys.subList(open, keys.size())));
+		assertThat(plan.plannedCalls()).isEqualTo(open);
+		return plan;
+	}
+
 	private static StepResult ok() {
 		return StepResult.success(1, new StepSummary());
 	}
@@ -90,8 +117,9 @@ class DailyCollectJobTest {
 	void setUp() {
 		when(recorder.startStep(anyLong(), anyString(), any()))
 			.thenAnswer(inv -> new StepRun(100L, inv.getArgument(0), inv.getArgument(1)));
+		when(s2.plan(CTX.today())).thenReturn(PLAN);
 		when(s1.run(CTX)).thenReturn(ok());
-		when(s2.run(eq(CTX), anySet())).thenReturn(ok());
+		when(s2.run(eq(CTX), any(), anySet())).thenReturn(ok());
 		when(s3.run(eq(CTX), anySet())).thenReturn(ok());
 		when(s4.run(eq(CTX), anySet(), anySet())).thenReturn(ok());
 		when(s6.run(CTX)).thenReturn(ok());
@@ -121,7 +149,7 @@ class DailyCollectJobTest {
 
 	// S2 の実行中に止まった（S2 の後から stopped() が真）
 	private void stopDuringS2() {
-		when(s2.run(eq(CTX), anySet())).thenAnswer(inv -> {
+		when(s2.run(eq(CTX), any(), anySet())).thenAnswer(inv -> {
 			stopped.set(STOP);
 			return StepResult.failure(10, new StepSummary(), "KopisStoppedException: KOPIS blocked: x");
 		});
@@ -144,13 +172,16 @@ class DailyCollectJobTest {
 		job.runSteps(CTX);
 
 		InOrder order = inOrder(policy, recorder, s1, s2, s3, s4, s6, s7);
-		order.verify(policy).startJob();
+		// 計画（DB だけ）→ S2 の上限を決める → S1
+		order.verify(s2).plan(CTX.today());
+		order.verify(policy).startJob(10);
 		order.verify(recorder).startStep(9L, "S1", NOW);
 		order.verify(policy).startStep("S1");
 		order.verify(s1).run(CTX);
 		order.verify(recorder).startStep(9L, "S2", NOW);
 		order.verify(policy).startStep("S2");
-		order.verify(s2).run(eq(CTX), anySet());
+		// 同じ計画を S2 に渡す
+		order.verify(s2).run(eq(CTX), eq(PLAN), anySet());
 		order.verify(policy).startStep("S3");
 		order.verify(s3).run(eq(CTX), anySet());
 		order.verify(policy).startStep("S4");
@@ -158,7 +189,8 @@ class DailyCollectJobTest {
 		order.verify(policy).startStep("S6");
 		order.verify(s6).run(CTX);
 		order.verify(s7).run(CTX);
-		verify(policy, times(1)).startJob();
+		verify(policy, times(1)).startJob(anyInt());
+		verify(s2, times(1)).plan(any());
 		// S7 は KOPIS のステップではない
 		verify(policy, never()).startStep("S7");
 	}
@@ -173,7 +205,7 @@ class DailyCollectJobTest {
 		order.verify(s1).run(CTX);
 		order.verify(recorder).finishStep(any(), any(), eq(NOW));
 		order.verify(recorder).startStep(9L, "S2", NOW);
-		order.verify(s2).run(eq(CTX), anySet());
+		order.verify(s2).run(eq(CTX), any(), anySet());
 		order.verify(recorder).startStep(9L, "S3", NOW);
 		order.verify(s3).run(eq(CTX), anySet());
 		order.verify(recorder).startStep(9L, "S4", NOW);
@@ -251,7 +283,7 @@ class DailyCollectJobTest {
 		JobResult result = job.runSteps(CTX);
 
 		assertThat(result).isEqualTo(JobResult.PARTIAL_FAILURE);
-		verify(s2, never()).run(any(), anySet());
+		verify(s2, never()).run(any(), any(), anySet());
 		verify(s3, never()).run(any(), anySet());
 		verify(s4, never()).run(any(), anySet(), anySet());
 		verify(s6, never()).run(any());
@@ -278,9 +310,53 @@ class DailyCollectJobTest {
 	}
 
 	@Test
+	void s2WithNoPlanRunsEvenWithoutAllowance() {
+		when(s2.plan(CTX.today())).thenReturn(NO_PLAN);
+		// S2 の割り当てだけが 0（今のステップで返す）
+		AtomicReference<String> current = new AtomicReference<>();
+		doAnswer(inv -> {
+			current.set(inv.getArgument(0));
+			return null;
+		}).when(policy).startStep(anyString());
+		when(policy.allowance()).thenAnswer(inv -> "S2".equals(current.get()) ? 0 : 5);
+
+		JobResult result = job.runSteps(CTX);
+
+		verify(policy).startJob(0);
+		// 照会せずに S4 の公演 ID を DB から読むため、割り当てが 0 でも呼ぶ
+		verify(s2).run(eq(CTX), eq(NO_PLAN), anySet());
+		assertThat(result).isEqualTo(JobResult.SUCCESS);
+		assertThat(resultOf("S2").success()).isTrue();
+	}
+
+	@Test
+	void s2WithAPlanButNoAllowanceIsSkipped() {
+		when(policy.allowance()).thenReturn(5, 0, 5, 5, 5);
+
+		JobResult result = job.runSteps(CTX);
+
+		verify(s2, never()).run(any(), any(), anySet());
+		assertThat(result).isEqualTo(JobResult.PARTIAL_FAILURE);
+		assertThat(resultOf("S2").errorMessage()).isEqualTo("skipped: no KOPIS call allowance left (12/20)");
+	}
+
+	@Test
+	void planFailureFailsTheJobBeforeAnyKopisCall() {
+		when(s2.plan(CTX.today())).thenThrow(new IllegalStateException("db down"));
+
+		// BatchJobRunner が本体の例外としてジョブを FAILURE にする
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> job.runSteps(CTX))
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("db down");
+		verify(policy, never()).startJob(anyInt());
+		verify(s1, never()).run(any());
+		verify(recorder, never()).startStep(anyLong(), anyString(), any());
+	}
+
+	@Test
 	void oneFailedStepIsPartialFailureAndTheRestStillRun() {
 		StepResult failed = StepResult.failure(new StepSummary(), "1 failed; first: x");
-		when(s2.run(eq(CTX), anySet())).thenReturn(failed);
+		when(s2.run(eq(CTX), any(), anySet())).thenReturn(failed);
 
 		JobResult result = job.runSteps(CTX);
 
@@ -310,8 +386,8 @@ class DailyCollectJobTest {
 
 	@Test
 	void s4ReceivesTheRankingAndAwardIdsSeparately() {
-		when(s2.run(eq(CTX), anySet())).thenAnswer(inv -> {
-			inv.<Set<String>>getArgument(1).addAll(List.of("PFR1", "PFBOTH"));
+		when(s2.run(eq(CTX), any(), anySet())).thenAnswer(inv -> {
+			inv.<Set<String>>getArgument(2).addAll(List.of("PFR1", "PFBOTH"));
 			return ok();
 		});
 		// S3 が上限で止まっても、それまでに足した ID は S4 に渡る（05 の 3.2）

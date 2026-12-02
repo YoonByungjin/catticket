@@ -48,8 +48,8 @@ class SharedSqlMybatisTest {
 		insert("PFT02", venueId, TODAY.minusDays(10), TODAY.plusDays(10), true, true, false); // 非表示
 		insert("PFT03", venueId, TODAY.minusDays(10), TODAY.minusDays(1), true, false, false); // 終了
 		insert("PFT04", venueId, TODAY.minusDays(10), TODAY.plusDays(10), false, false, false); // ソウルでない
-		insert("PFT05", venueId, TODAY.plusDays(180), TODAY.plusDays(200), true, false, false); // 180 日後は含む
-		insert("PFT06", venueId, TODAY.plusDays(181), TODAY.plusDays(200), true, false, false); // 181 日後は含まない
+		insert("PFT05", venueId, TODAY.plusDays(60), TODAY.plusDays(200), true, false, false); // 60 日後は含む
+		insert("PFT06", venueId, TODAY.plusDays(61), TODAY.plusDays(200), true, false, false); // 61 日後は含まない
 		insert("PFT07", venueId, TODAY, TODAY, true, false, false); // 今日だけの公演
 		long pft01 = jdbcTemplate.queryForObject(
 				"SELECT id FROM performance WHERE kopis_performance_id = 'PFT01'", Long.class);

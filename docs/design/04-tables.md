@@ -3,10 +3,12 @@
 - 状態: 基本設計 承認（2026-11-06、Issue #15 コメント 6678921752）。詳細設計: **レビュー済み（ゲート4 の reviewer: 条件付き承認。指摘（韓国語の 11.4）を反映済み）、人間の承認待ち**（工程4、Issue #20。11. に書いた。確認2（2026-11-09 の人間の決定）を反映し、Flyway の `V1__create_schema.sql` を書いて `test_catticket` に適用できることを確かめた）
 - 担当: db-designer
 - 工程4（Issue #20）: 1.〜10. は基本設計の内容のまま（参照のための番号を変えない。確認2 で変わった `booking_site.name` の NULL 可・会場の住所の翻訳・表示できない公演は、該当の行にも反映した）。型・長さ・照合順序・制約・インデックスの詳細と、Issue #20 の D-01〜D-05・D-09 のうち db-designer の分は 11. に書いた。**4.・6. と 11. が違うところは 11. が正**。**11. と `backend/src/main/resources/db/migration/` のマイグレーション（V1〜V3。V1 の後の変更は 11.10・11.11）を適用した結果は一致させる**
-- 最終更新: 2026-11-26
+- 最終更新: 2026-12-01
 - Issue #38（2026-11-20）: 人間の決定1（コメント 7032205139。01 の R-69・X-30）で F-32 ②（開幕からの累計の上演回数）を廃止し、05 の S5 をなくした（欠番）ことを反映した。`performance.total_show_count` と CHECK `chk_performance_total_show_count` を外し、ビュー `performance_effective` から列を除いた（2.・3.・4.2・4.18・7.・8.・11.2.2・11.2.18・11.3）。DB は `V2__drop_total_show_count.sql` で変える（11.10）。reviewer の確認待ち
 - Issue #38（2026-11-25）: 人間の決定3（コメント 7153821340。06 の 11 の U-17）で、`batch_step_run` に S1 の収集の基準日 `collect_base_date` と CHECK `chk_batch_step_run_collect_base_date` を足し、「前回 S1 が成功した日」を `COALESCE(collect_base_date, DATE(started_at))` にした（05 の 3.3 の 12.・3.5。03 の 5. の「収集の基準日」）（2.・4.18・6.・7.・8.・9. の DB-10・11.2.18・11.4）。DB は `V3__add_collect_base_date.sql` で変える（11.11）。reviewer の確認待ち
 - Issue #38（2026-11-26）: 人間の決定1（コメント 7180014012）で 05 の 3.5 の1回の実行の上限が本番 1,500 → 300 回（S1 は最大 185 回）になったことを、11.11 の「理由」の値と初回の見込み（約 25 日）に反映した。テーブル・マイグレーションは変えない
+- Issue #51（2026-11-30）: 人間の決定 D-1〜D-3（コメント 7265188466。01 の R-71、03 の 1.6、05 の 3.3〜3.5、ADR 0019）を反映した。① 公開中の公演の条件を「開始日 ≤ 今日 + 60 日」にした（6. の `performance` のインデックスの説明、8. の F-01 の行。前は 180 日）。② 11.11 の「理由」の1回の実行の上限（本番 60 回、S1 は残り）と初回の見込み（約 2.5〜3.5 か月）を 05 の 3.5 の値にした。③ S2 が「収集が終わっていない組」を `ranking_collection` の行がないことで決める（05 の 3.4）ことが、この表の一意制約と行を作る条件に合うことを確かめ、4.9 と 11.4 の一意制約の説明に書いた。テーブル・マイグレーションは変えない
+- Issue #51（2026-12-01）: 人間の決定 D-4・D-5（コメント 7271969308。05 の 3.5、06 の 11 の U-22 ④⑤。2026-12-02 の `main` との合流で 06 の番号が U-19〜U-22 → U-20〜U-23 に付け替わったのに合わせた）を反映した。① この Issue の ADR の番号が 0018 から 0019 に変わった（`docs/adr/0019-kopis-call-reduction.md`）ので、上の行の参照を ADR 0019 にした。② 11.11 の「理由」の初回の見込みを 05 の 3.5（2085bbd の後）の値にした: 上限 60 回のままなら約 2.5〜3.5 か月、上限を 60 → 100 → 150 と上げられれば約 3 週間（約 18〜23 日）。日数は 05 の 3.5 に従う。本番の公開は初回の収集の完了を待たない（01 の R-70、工程7）。テーブル・マイグレーションは変えない。reviewer の確認待ち
 - 前提: [01. 要件定義書](01-requirements.md)（F-01〜F-36、N-01〜N-08。R-62〜R-64 を反映）、[02. 画面設計書](02-screens.md)、[03. API 設計書](03-api.md)（**5. のデータ項目**、**6. の対応表**）、[05. バッチ設計書](05-batch.md)、ADR 0006〜0016（特に 0007・0008・0009・0012・0013）
 - この設計書の 8. に、**要件 → テーブルの対応表**を 03 の 6. と同じ行（同じ要件 ID・同じ順番）で置く。2つの表を要件 ID で突き合わせると、要件 → 画面 → API → バッチ → テーブルの対応になる（Issue #15 コメント 6651238358 の 3.）
 - `DB-xx` はこの設計書の設計判断の番号（9.）。`P-xx` は 02 の判断（人間が決定済み）
@@ -354,6 +356,7 @@ erDiagram
 
 - B-01 の S2 は、組ごとに、この行の追加・更新と `ranking_entry` の入れ替えを**1つのトランザクション**で行う（05 の 3.4）。照会に失敗した組は、行も記録も変えない。
 - API は、期間の種類とジャンルごとに、この表で `period_end` が今日より前の行のうち `period_start` が最も新しいものを「収集が終わっている直近の期間」とする（03 の 4.9）。行の有無で判断するので、0 件の期間と未収集の期間を見分けられる。
+- **S2 の照会する組**（2026-11-30、Issue #51 の D-2。05 の 3.4）: S2 は、対象の 6 期間 × 10 ジャンルの組のうち、**この表に行がない組だけ**を照会する（行がある組は取り直さない）。この表の行は照会が成功した組にだけ作る（全体が 0 件の「未集計」の期間・照会に失敗した組・照会の前に止まった組は作らない。05 の 3.4 の「空の応答」）ので、行がないことが「終わっていない」と一致する。組は一意制約 (`period_type`, `genre_code`, `period_start`) で1行に決まり、同じ索引で引ける。テーブル・列は変えない。
 
 ### 4.10 `ranking_entry`（人気順位の行）
 
@@ -492,7 +495,7 @@ erDiagram
 
 | テーブル | インデックス | 理由（どのクエリのためか） |
 |---|---|---|
-| `performance` | (`is_hidden`, `end_date`, `start_date`) | 公開中の公演（03 の 1.6: 非表示でない・終了日 ≥ 今日・開始日 ≤ 今日 + 180 日）の絞り込み（API-01, 02, 05, 06） |
+| `performance` | (`is_hidden`, `end_date`, `start_date`) | 公開中の公演（03 の 1.6: 非表示でない・終了日 ≥ 今日・開始日 ≤ 今日 + 60 日）の絞り込み（API-01, 02, 05, 06） |
 | `performance` | (`start_date`) | API-50 の並び順（公演開始日の新しい順）、API-01 の並び順（早い順） |
 | `venue` | (`district`) | 区で絞る（API-01, 02。03 の 4.1） |
 | `venue` | (`latitude`, `longitude`) | 地図の範囲・周辺の候補の絞り込み（API-01, 02, 05） |
@@ -547,7 +550,7 @@ erDiagram
 
 | 要件 ID | テーブル | 使い方 |
 |---|---|---|
-| F-01 | `performance`, `venue`, `performance_override` | 公開中の公演（非表示・終了日・開始日 ≤ 今日 + 180 日・ソウル）を会場の座標ごとに数える。値は修正を反映した値 |
+| F-01 | `performance`, `venue`, `performance_override` | 公開中の公演（非表示・終了日・開始日 ≤ 今日 + 60 日・ソウル）を会場の座標ごとに数える。値は修正を反映した値 |
 | F-02 | `performance`, `venue`, `performance_override`, `translation` | 期間・区（`venue.district`）・地図の範囲（会場の座標）・会場・ジャンル・状態・キーワード（日本語表示では翻訳した公演名も） |
 | F-03 | `performance`, `venue`, `performance_override`, `booking_site`, `review`, `ranking_collection`, `ranking_entry` | 公演詳細の項目、評価、人気順位（4.3 の P-02）。周辺の駅・コインロッカーは F-05・F-06 の行 |
 | F-04 | `booking_site`, `performance_override` | 予約サイトの名前（自動収集の行は NULL のことがある。H-10）と URL（管理者の修正があれば `ADMIN` の行） |
@@ -1000,7 +1003,7 @@ LEFT JOIN performance_override o_sites ON o_sites.performance_id = p.id AND o_si
 | `coin_locker` | `idx_coin_locker_station_id` | `station_id` | INDEX | 外部キー。駅のコインロッカー（API-04・05） |
 | `translation` | `uk_translation_source_hash` | `source_hash` | UNIQUE | 原文の翻訳を引く（1.2 の全 API、11.3）。同じ原文を二度翻訳しない（S7） |
 | `translation_usage` | `uk_translation_usage_usage_month` | `usage_month` | UNIQUE | 月の文字数（S7） |
-| `ranking_collection` | `uk_ranking_collection_type_genre_start` | `period_type`, `genre_code`, `period_start` | UNIQUE | 組の重複の防止。「期間の種類・ジャンルごとの、`period_end` が今日より前で `period_start` が最も新しい行」（03 の 4.9）を後ろから読む。直前の期間を初日で引く（API-21） |
+| `ranking_collection` | `uk_ranking_collection_type_genre_start` | `period_type`, `genre_code`, `period_start` | UNIQUE | 組の重複の防止。「期間の種類・ジャンルごとの、`period_end` が今日より前で `period_start` が最も新しい行」（03 の 4.9）を後ろから読む。直前の期間を初日で引く（API-21）。S2 が組ごとに行の有無を引き、終わっていない組を決める（05 の 3.4。2026-11-30） |
 | `ranking_entry` | `uk_ranking_entry_collection_performance` | `ranking_collection_id`, `kopis_performance_id` | UNIQUE | 外部キーを兼ねる。同じ組に同じ公演を二重に入れない |
 | `ranking_entry` | `idx_ranking_entry_collection_rank` | `ranking_collection_id`, `provider_rank`, `kopis_performance_id` | INDEX | 組の順位を「提供元の順位 → 公演 ID」の順（03 の 9.1）に読む（API-03・20・21）。並べ替えをしないで済む |
 | `genre_trend` | `uk_genre_trend_end_start_genre` | `period_end`, `period_start`, `genre_code` | UNIQUE | S6 の入れ替え。API-22 の最新の期間（`MAX(period_end)` と、その期間の行） |
@@ -1227,7 +1230,7 @@ A-01・A-08 は解消した。A-02〜A-07 はテーブルの形（型・列・�
 
 ### 11.11 Issue #38 の変更（V3、2026-11-25）
 
-- 理由: 人間の決定3（2026-11-25、Issue #38 コメント 7153821340。06 の 11 の U-17）。KOPIS の呼び出しの上限（05 の 3.5。1回の実行で本番 300 回、そのうち S1 は最大 185 回。2026-11-26 に 1,500 回から下げた）のため、初回の S1 は何日にも分かれる（05 の見込みで約 25 日）。S1 が止まったら次の実行は続きから取り、基準日の 0 時より後に収集した公演を飛ばす。基準日は S1 の行ごとに成功・失敗とも記録し、成功したら「前回 S1 が成功した日」にする（05 の 3.3 の 12.）。03 の 5. の「バッチの実行の記録」に「収集の基準日」が足された（コミット 8e0eaf1）。
+- 理由: 人間の決定3（2026-11-25、Issue #38 コメント 7153821340。06 の 11 の U-17）。KOPIS の呼び出しの上限（05 の 3.5。1回の実行で本番 60 回、S1 はステップごとの上限を持たず残り（ふだんの日 37 回、月曜・月の 1 日 27 回）。2026-11-26 に 1,500 回から 300 回に、2026-11-30 に Issue #51 の D-3 で 60 回に下げた）のため、初回の S1（約 1,600〜2,200 回）は何日にも分かれる（日数は 05 の 3.5 の「初回を分ける」の見込みに従う。2026-11-30 の改訂で、上限 60 回のままなら約 2.5〜3.5 か月、Issue #51 の D-5 の段階（60 → 100 → 150 回。それぞれ 2 日続けて遮断されなければ上げる）で上げられれば約 3 週間（約 18〜23 日）。前は約 25 日。本番の公開は初回の収集が終わるのを待たない（01 の R-70。05 の 3.5 の「要件との関係」））。S1 が止まったら次の実行は続きから取り、基準日の 0 時より後に収集した公演を飛ばす。基準日は S1 の行ごとに成功・失敗とも記録し、成功したら「前回 S1 が成功した日」にする（05 の 3.3 の 12.）。03 の 5. の「バッチの実行の記録」に「収集の基準日」が足された（コミット 8e0eaf1）。
 - ファイル: `backend/src/main/resources/db/migration/V3__add_collect_base_date.sql`。V1・V2 は適用済みなので編集しない（11.1 の「マイグレーション」）。中身は1つの `ALTER TABLE batch_step_run`:
   1. `ADD COLUMN collect_base_date DATE NULL DEFAULT NULL COMMENT 'S1 の収集の基準日（続きの S1 では続きを始めた日。05 の 3.3 の 12.）。S1 以外は NULL' AFTER window_end_date`（列の名前・型は 06 の U-17 の案のまま）。
   2. `ADD CONSTRAINT chk_batch_step_run_collect_base_date CHECK (collect_base_date IS NULL OR step_name = 'S1')`。
@@ -1250,10 +1253,12 @@ A-01・A-08 は解消した。A-02〜A-07 はテーブルの形（型・列・�
 - 상태: 기본설계 승인(2026-11-06, Issue #15 코멘트 6678921752). 상세설계: **리뷰 완료(게이트 4 reviewer: 조건부 승인. 지적(한국어 11.4)을 반영함), 사람의 승인 대기**(공정 4, Issue #20. 11.에 썼다. 확인 2(2026-11-09 사람의 결정)를 반영하고, Flyway `V1__create_schema.sql`을 써서 `test_catticket`에 적용되는 것을 확인했다)
 - 담당: db-designer
 - 공정 4(Issue #20): 1.~10.은 기본설계 내용 그대로(참조용 번호를 바꾸지 않음. 확인 2에서 바뀐 `booking_site.name`의 NULL 가능·공연장 주소 번역·표시할 수 없는 공연은 해당 행에도 반영했다). 타입·길이·콜레이션·제약·인덱스의 상세와, Issue #20의 D-01~D-05·D-09 중 db-designer 몫은 11.에 썼다. **4.·6.과 11.이 다른 곳은 11.이 기준**. **11.과 `backend/src/main/resources/db/migration/`의 마이그레이션(V1~V3. V1 이후의 변경은 11.10·11.11)을 적용한 결과는 일치시킨다**
-- 최종 갱신: 2026-11-26
+- 최종 갱신: 2026-12-01
 - Issue #38(2026-11-20): 사람의 결정 1(코멘트 7032205139. 01의 R-69·X-30)로 F-32 ②(개막부터의 누계 상연 횟수)를 폐지하고 05의 S5를 없앤(결번) 것을 반영했다. `performance.total_show_count`와 CHECK `chk_performance_total_show_count`를 빼고, 뷰 `performance_effective`에서 열을 제외했다(2.·3.·4.2·4.18·7.·8.·11.2.2·11.2.18·11.3). DB는 `V2__drop_total_show_count.sql`로 바꾼다(11.10). reviewer 확인 대기
 - Issue #38(2026-11-25): 사람의 결정 3(코멘트 7153821340. 06의 11의 U-17)으로 `batch_step_run`에 S1의 수집 기준일 `collect_base_date`와 CHECK `chk_batch_step_run_collect_base_date`를 더하고, "지난번 S1이 성공한 날"을 `COALESCE(collect_base_date, DATE(started_at))`로 했다(05의 3.3의 12.·3.5. 03의 5.의 "수집 기준일")(2.·4.18·6.·7.·8.·9.의 DB-10·11.2.18·11.4). DB는 `V3__add_collect_base_date.sql`로 바꾼다(11.11). reviewer 확인 대기
 - Issue #38(2026-11-26): 사람의 결정 1(코멘트 7180014012)로 05의 3.5의 한 번 실행 상한이 운영 1,500 → 300회(S1은 최대 185회)가 된 것을 11.11의 "이유"의 값과 첫 수집 예상(약 25일)에 반영했다. 테이블·마이그레이션은 바꾸지 않는다
+- Issue #51(2026-11-30): 사람의 결정 D-1~D-3(코멘트 7265188466. 01의 R-71, 03의 1.6, 05의 3.3~3.5, ADR 0019)을 반영했다. ① 공개 중인 공연의 조건을 "시작일 ≤ 오늘 + 60일"로 했다(6.의 `performance` 인덱스 설명, 8.의 F-01 행. 전에는 180일). ② 11.11의 "이유"의 한 번 실행 상한(운영 60회, S1은 나머지)과 첫 수집 예상(약 2.5~3.5개월)을 05의 3.5의 값으로 했다. ③ S2가 "수집이 끝나지 않은 조합"을 `ranking_collection` 행이 없는 것으로 정하는 것(05의 3.4)이 이 표의 유일 제약과 행을 만드는 조건에 맞는지 확인하고, 4.9와 11.4의 유일 제약 설명에 썼다. 테이블·마이그레이션은 바꾸지 않는다
+- Issue #51(2026-12-01): 사람의 결정 D-4·D-5(코멘트 7271969308. 05의 3.5, 06의 11의 U-22 ④⑤. 2026-12-02의 `main`과의 합류로 06의 번호가 U-19~U-22 → U-20~U-23으로 바뀐 것에 맞췄다)를 반영했다. ① 이 Issue의 ADR 번호가 0018에서 0019로 바뀌었으므로(`docs/adr/0019-kopis-call-reduction.md`) 위 행의 참조를 ADR 0019로 했다. ② 11.11의 "이유"의 첫 수집 예상을 05의 3.5(2085bbd 이후)의 값으로 했다: 상한 60회 그대로면 약 2.5~3.5개월, 상한을 60 → 100 → 150으로 올릴 수 있으면 약 3주(약 18~23일). 일수는 05의 3.5를 따른다. 운영 공개는 첫 수집의 완료를 기다리지 않는다(01의 R-70, 공정 7). 테이블·마이그레이션은 바꾸지 않는다. reviewer 확인 대기
 - 전제: [01. 요건정의서](01-requirements.md)(F-01~F-36, N-01~N-08. R-62~R-64 반영), [02. 화면 설계서](02-screens.md), [03. API 설계서](03-api.md)(**5.의 데이터 항목**, **6.의 대응표**), [05. 배치 설계서](05-batch.md), ADR 0006~0016(특히 0007·0008·0009·0012·0013)
 - 이 설계서의 8.에 **요건 → 테이블 대응표**를 03의 6.과 같은 행(같은 요건 ID·같은 순서)으로 둔다. 두 표를 요건 ID로 맞대면 요건 → 화면 → API → 배치 → 테이블의 대응이 된다(Issue #15 코멘트 6651238358의 3.)
 - `DB-xx`는 이 설계서의 설계 판단 번호(9.). `P-xx`는 02의 판단(사람이 결정함)
@@ -1601,6 +1606,7 @@ erDiagram
 
 - B-01의 S2는 조합마다 이 행의 추가·갱신과 `ranking_entry` 교체를 **한 트랜잭션**으로 한다(05의 3.4). 조회에 실패한 조합은 행도 기록도 바꾸지 않는다.
 - API는 기간 종류와 장르마다, 이 표에서 `period_end`가 오늘보다 앞인 행 중 `period_start`가 가장 최근인 것을 "수집이 끝난 가장 최근 기간"으로 한다(03의 4.9). 행 유무로 판단하므로 0건 기간과 미수집 기간을 구별할 수 있다.
+- **S2가 조회하는 조합**(2026-11-30, Issue #51의 D-2. 05의 3.4): S2는 대상 6기간 × 10장르 조합 중 **이 표에 행이 없는 조합만** 조회한다(행이 있는 조합은 다시 가져오지 않는다). 이 표의 행은 조회가 성공한 조합에만 만든다(전체가 0건인 "미집계" 기간·조회에 실패한 조합·조회 전에 멈춘 조합은 만들지 않는다. 05의 3.4의 "빈 응답")므로, 행이 없는 것이 "끝나지 않음"과 일치한다. 조합은 유일 제약 (`period_type`, `genre_code`, `period_start`)로 1행으로 정해지고, 같은 인덱스로 찾을 수 있다. 테이블·열은 바꾸지 않는다.
 
 #### 4.10 `ranking_entry`(인기 순위 행)
 
@@ -1739,7 +1745,7 @@ erDiagram
 
 | 테이블 | 인덱스 | 이유(어떤 쿼리를 위한 것인지) |
 |---|---|---|
-| `performance` | (`is_hidden`, `end_date`, `start_date`) | 공개 중인 공연(03의 1.6: 숨기지 않음·종료일 ≥ 오늘·시작일 ≤ 오늘 + 180일) 거르기(API-01, 02, 05, 06) |
+| `performance` | (`is_hidden`, `end_date`, `start_date`) | 공개 중인 공연(03의 1.6: 숨기지 않음·종료일 ≥ 오늘·시작일 ≤ 오늘 + 60일) 거르기(API-01, 02, 05, 06) |
 | `performance` | (`start_date`) | API-50의 정렬(공연 시작일 최신순), API-01의 정렬(빠른 순) |
 | `venue` | (`district`) | 구로 거르기(API-01, 02. 03의 4.1) |
 | `venue` | (`latitude`, `longitude`) | 지도 범위·주변 후보 거르기(API-01, 02, 05) |
@@ -1794,7 +1800,7 @@ erDiagram
 
 | 요건 ID | 테이블 | 쓰는 방법 |
 |---|---|---|
-| F-01 | `performance`, `venue`, `performance_override` | 공개 중인 공연(숨김·종료일·시작일 ≤ 오늘 + 180일·서울)을 공연장 좌표별로 센다. 값은 수정을 반영한 값 |
+| F-01 | `performance`, `venue`, `performance_override` | 공개 중인 공연(숨김·종료일·시작일 ≤ 오늘 + 60일·서울)을 공연장 좌표별로 센다. 값은 수정을 반영한 값 |
 | F-02 | `performance`, `venue`, `performance_override`, `translation` | 기간·구(`venue.district`)·지도 범위(공연장 좌표)·공연장·장르·상태·키워드(일본어 표시에서는 번역한 공연명도) |
 | F-03 | `performance`, `venue`, `performance_override`, `booking_site`, `review`, `ranking_collection`, `ranking_entry` | 공연 상세 항목, 평점, 인기 순위(4.3의 P-02). 주변 역·물품보관함은 F-05·F-06 행 |
 | F-04 | `booking_site`, `performance_override` | 예매처 이름(자동 수집 행은 NULL일 수 있음. H-10)과 URL(관리자 수정이 있으면 `ADMIN` 행) |
@@ -2217,7 +2223,7 @@ SQL은 일본어 쪽 11.3과 같다(`CREATE ALGORITHM = MERGE SQL SECURITY INVOK
 | `coin_locker` | `idx_coin_locker_station_id` | `station_id` | INDEX | 외래 키. 역의 물품보관함(API-04·05) |
 | `translation` | `uk_translation_source_hash` | `source_hash` | UNIQUE | 원문의 번역을 찾는다(1.2의 모든 API, 11.3). 같은 원문을 두 번 번역하지 않는다(S7) |
 | `translation_usage` | `uk_translation_usage_usage_month` | `usage_month` | UNIQUE | 월 글자 수(S7) |
-| `ranking_collection` | `uk_ranking_collection_type_genre_start` | `period_type`, `genre_code`, `period_start` | UNIQUE | 조합 중복 방지. "기간 종류·장르별로 `period_end`가 오늘보다 앞이고 `period_start`가 가장 새로운 행"(03의 4.9)을 뒤에서부터 읽는다. 직전 기간을 첫날로 찾는다(API-21) |
+| `ranking_collection` | `uk_ranking_collection_type_genre_start` | `period_type`, `genre_code`, `period_start` | UNIQUE | 조합 중복 방지. "기간 종류·장르별로 `period_end`가 오늘보다 앞이고 `period_start`가 가장 새로운 행"(03의 4.9)을 뒤에서부터 읽는다. 직전 기간을 첫날로 찾는다(API-21). S2가 조합마다 행 유무를 찾아 끝나지 않은 조합을 정한다(05의 3.4. 2026-11-30) |
 | `ranking_entry` | `uk_ranking_entry_collection_performance` | `ranking_collection_id`, `kopis_performance_id` | UNIQUE | 외래 키를 겸한다. 같은 조합에 같은 공연을 이중으로 넣지 않는다 |
 | `ranking_entry` | `idx_ranking_entry_collection_rank` | `ranking_collection_id`, `provider_rank`, `kopis_performance_id` | INDEX | 조합의 순위를 "제공처 순위 → 공연 ID" 순서(03의 9.1)로 읽는다(API-03·20·21). 정렬이 필요 없다 |
 | `genre_trend` | `uk_genre_trend_end_start_genre` | `period_end`, `period_start`, `genre_code` | UNIQUE | S6의 교체. API-22의 최신 기간(`MAX(period_end)`와 그 기간의 행) |
@@ -2432,7 +2438,7 @@ A-01·A-08은 해소했다. A-02~A-07은 테이블 형태(타입·열·제약)�
 
 #### 11.11 Issue #38의 변경(V3, 2026-11-25)
 
-- 이유: 사람의 결정 3(2026-11-25, Issue #38 코멘트 7153821340. 06의 11의 U-17). KOPIS 호출 상한(05의 3.5. 한 번 실행에 운영 300회, 그중 S1은 최대 185회. 2026-11-26에 1,500회에서 낮췄다) 때문에 첫 S1은 여러 날로 나뉜다(05의 예상으로 약 25일). S1이 멈추면 다음 실행은 이어서 가져오고, 기준일 0시 이후에 수집한 공연을 건너뛴다. 기준일은 S1 행마다 성공·실패 모두 기록하고, 성공하면 "지난번 S1이 성공한 날"로 삼는다(05의 3.3의 12.). 03의 5.의 "배치 실행 기록"에 "수집 기준일"이 더해졌다(커밋 8e0eaf1).
+- 이유: 사람의 결정 3(2026-11-25, Issue #38 코멘트 7153821340. 06의 11의 U-17). KOPIS 호출 상한(05의 3.5. 한 번 실행에 운영 60회, S1은 스텝별 상한 없이 나머지(평소 37회, 월요일·매월 1일 27회). 2026-11-26에 1,500회에서 300회로, 2026-11-30에 Issue #51의 D-3으로 60회로 낮췄다) 때문에 첫 S1(약 1,600~2,200회)은 여러 날로 나뉜다(일수는 05의 3.5의 "첫 실행 나누기" 예상을 따른다. 2026-11-30 개정으로, 상한 60회 그대로면 약 2.5~3.5개월, Issue #51의 D-5 단계(60 → 100 → 150회. 각각 이틀 연속 차단되지 않으면 올린다)로 올릴 수 있으면 약 3주(약 18~23일). 전에는 약 25일. 운영 공개는 첫 수집이 끝나기를 기다리지 않는다(01의 R-70. 05의 3.5의 "요건과의 관계")). S1이 멈추면 다음 실행은 이어서 가져오고, 기준일 0시 이후에 수집한 공연을 건너뛴다. 기준일은 S1 행마다 성공·실패 모두 기록하고, 성공하면 "지난번 S1이 성공한 날"로 삼는다(05의 3.3의 12.). 03의 5.의 "배치 실행 기록"에 "수집 기준일"이 더해졌다(커밋 8e0eaf1).
 - 파일: `backend/src/main/resources/db/migration/V3__add_collect_base_date.sql`. V1·V2는 적용되었으므로 수정하지 않는다(11.1의 "마이그레이션"). 내용은 하나의 `ALTER TABLE batch_step_run`:
   1. `ADD COLUMN collect_base_date DATE NULL DEFAULT NULL COMMENT 'S1 の収集の基準日（続きの S1 では続きを始めた日。05 の 3.3 の 12.）。S1 以外は NULL' AFTER window_end_date`(열 이름·타입은 06의 U-17 안 그대로).
   2. `ADD CONSTRAINT chk_batch_step_run_collect_base_date CHECK (collect_base_date IS NULL OR step_name = 'S1')`.

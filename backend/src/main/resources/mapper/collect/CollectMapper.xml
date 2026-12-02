@@ -80,6 +80,52 @@
       AND collected_at &gt;= #{since}
   </select>
 
+  <resultMap id="period" type="com.catticket.common.display.Period">
+    <constructor>
+      <arg column="period_start" name="start" javaType="java.time.LocalDate"/>
+      <arg column="period_end" name="end" javaType="java.time.LocalDate"/>
+    </constructor>
+  </resultMap>
+
+  <resultMap id="rankingCollectionKey" type="com.catticket.collect.row.RankingCollectionKey">
+    <constructor>
+      <arg column="period_type" name="periodType" javaType="com.catticket.common.code.PeriodType"/>
+      <arg column="genre_code" name="genreCode" javaType="java.lang.String"/>
+      <arg name="period" javaType="com.catticket.common.display.Period" resultMap="period"/>
+    </constructor>
+  </resultMap>
+
+  <!-- 対象の期間の条件（ジャンルはすべて）。別名 c の ranking_collection に使う -->
+  <sql id="targetPeriods">
+    <foreach collection="targets" item="t" open="(" separator=" OR " close=")">
+      (c.period_type = #{t.type} AND c.period_start = #{t.period.start})
+    </foreach>
+  </sql>
+
+  <!-- S2 の計画: 完了の記録（行）がある組は照会しない（05 の 3.4）。row_count・completed_at は見ない -->
+  <select id="findCompletedCollectionKeys" resultMap="rankingCollectionKey">
+    SELECT c.period_type, c.genre_code, c.period_start, c.period_end
+    FROM ranking_collection c
+    WHERE <include refid="targetPeriods"/>
+  </select>
+
+  <!--
+    S4 に渡す公演 ID（05 の 3.4）。S4 は上限まで前から取るので、現在の期間の上位から先に並べる。
+    期間の位置 × 1000 + 順位（provider_rank は 1〜50）の最小で並べ、同じ公演は最も前の位置に1回だけ出す
+  -->
+  <select id="findRankingKopisIds" resultType="string">
+    SELECT e.kopis_performance_id
+    FROM ranking_entry e
+    JOIN ranking_collection c ON c.id = e.ranking_collection_id
+    WHERE <include refid="targetPeriods"/>
+    GROUP BY e.kopis_performance_id
+    ORDER BY MIN(CASE
+      <foreach collection="targets" item="t" index="i">
+        WHEN c.period_type = #{t.type} AND c.period_start = #{t.period.start} THEN #{i}
+      </foreach>
+      END * 1000 + e.provider_rank), e.kopis_performance_id
+  </select>
+
   <select id="findCollectionId" resultType="long">
     SELECT id FROM ranking_collection
     WHERE period_type = #{periodType} AND genre_code = #{genreCode} AND period_start = #{period.start}

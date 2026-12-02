@@ -24,70 +24,82 @@ class CollectWindowsTest {
 	}
 
 	@Test
-	void windowIs180DaysInSixSegmentsOf31Days() {
-		List<Period> window = CollectWindows.window(TODAY);
+	void windowIs60DaysInTwoSegments() {
+		// 05 の 3.3 の 1. の例: 今日 11-30 → 11-30〜12-30（31 日）と 12-31〜01-29（30 日）
+		LocalDate today = LocalDate.of(2026, 11, 30);
 
-		// 今日〜今日 + 180 日（両端を含む 181 日）
-		assertThat(window).containsExactly(p("2026-11-24", "2026-12-24"), p("2026-12-25", "2027-01-24"),
-				p("2027-01-25", "2027-02-24"), p("2027-02-25", "2027-03-27"), p("2027-03-28", "2027-04-27"),
-				p("2027-04-28", "2027-05-23"));
-		assertThat(window.get(5).end()).isEqualTo(TODAY.plusDays(180));
+		assertThat(CollectWindows.window(today)).containsExactly(p("2026-11-30", "2026-12-30"),
+				p("2026-12-31", "2027-01-29"));
+		assertThat(CollectWindows.windowEnd(today)).isEqualTo(LocalDate.of(2027, 1, 29));
+		assertThat(CollectWindows.window(TODAY)).containsExactly(p("2026-11-24", "2026-12-24"),
+				p("2026-12-25", "2027-01-23"));
 		// どの区間も 31 日以内（KOPIS の上限）
-		assertThat(window).allSatisfy(s -> assertThat(s.start().plusDays(30)).isAfterOrEqualTo(s.end()));
+		assertThat(CollectWindows.window(TODAY))
+			.allSatisfy(s -> assertThat(s.start().plusDays(30)).isAfterOrEqualTo(s.end()));
 	}
 
 	@Test
 	void firstRunHasNoAfterDate() {
 		CollectPlan plan = CollectWindows.plan(TODAY, Optional.empty());
 
-		assertThat(plan.ranges()).hasSize(6).allSatisfy(r -> assertThat(r.afterDate()).isNull());
+		assertThat(plan.ranges()).hasSize(2).allSatisfy(r -> assertThat(r.afterDate()).isNull());
 		assertThat(plan.ranges()).extracting(CollectRange::period).isEqualTo(CollectWindows.window(TODAY));
-		assertThat(plan.windowEnd()).isEqualTo(LocalDate.of(2027, 5, 23));
+		assertThat(plan.windowEnd()).isEqualTo(LocalDate.of(2027, 1, 23));
 	}
 
 	@Test
 	void laterRunUsesDayBeforeLastSuccessAndQueriesNewDaysWithoutAfterDate() {
-		// 前回: 昨日成功し、窓の末日は昨日 + 180 日
-		LastS1 last = new LastS1(TODAY.minusDays(1), TODAY.minusDays(1).plusDays(180));
+		// 前回: 昨日成功し、窓の末日は昨日 + 60 日（今日 + 59 日）
+		LastS1 last = new LastS1(TODAY.minusDays(1), TODAY.minusDays(1).plusDays(60));
 
 		CollectPlan plan = CollectWindows.plan(TODAY, Optional.of(last));
 
-		// (a) 6 区間 × afterdate = 前回の成功の日の前日
-		assertThat(plan.ranges().subList(0, 6)).allSatisfy(r -> assertThat(r.afterDate()).isEqualTo(TODAY.minusDays(2)));
-		assertThat(plan.ranges().subList(0, 6)).extracting(CollectRange::period).isEqualTo(CollectWindows.window(TODAY));
-		// (b) 新しく窓に入った 1 日だけを afterdate なしで
-		assertThat(plan.ranges().subList(6, plan.ranges().size()))
-			.containsExactly(new CollectRange(p("2027-05-23", "2027-05-23"), null));
-		assertThat(plan.windowEnd()).isEqualTo(LocalDate.of(2027, 5, 23));
+		// (a) 2 区間 × afterdate = 前回の成功の日の前日
+		assertThat(plan.ranges().subList(0, 2)).allSatisfy(r -> assertThat(r.afterDate()).isEqualTo(TODAY.minusDays(2)));
+		assertThat(plan.ranges().subList(0, 2)).extracting(CollectRange::period).isEqualTo(CollectWindows.window(TODAY));
+		// (b) 新しく窓に入った今日 + 60 日の 1 日だけを afterdate なしで
+		assertThat(plan.ranges().subList(2, plan.ranges().size()))
+			.containsExactly(new CollectRange(p("2027-01-23", "2027-01-23"), null));
+		assertThat(plan.windowEnd()).isEqualTo(LocalDate.of(2027, 1, 23));
 	}
 
 	@Test
 	void newDaysAfterAGapAreSplitInto31Days() {
-		// 前回の成功は 40 日前（窓の末日はその 180 日後）
+		// 前回の成功は 40 日前（窓の末日はその 60 日後 = 今日 + 20 日）
 		LocalDate lastDay = TODAY.minusDays(40);
-		CollectPlan plan = CollectWindows.plan(TODAY, Optional.of(new LastS1(lastDay, lastDay.plusDays(180))));
+		CollectPlan plan = CollectWindows.plan(TODAY, Optional.of(new LastS1(lastDay, lastDay.plusDays(60))));
 
-		List<CollectRange> newDays = plan.ranges().subList(6, plan.ranges().size());
-		assertThat(newDays).containsExactly(new CollectRange(p("2027-04-14", "2027-05-14"), null),
-				new CollectRange(p("2027-05-15", "2027-05-23"), null));
+		List<CollectRange> newDays = plan.ranges().subList(2, plan.ranges().size());
+		assertThat(newDays).containsExactly(new CollectRange(p("2026-12-15", "2027-01-14"), null),
+				new CollectRange(p("2027-01-15", "2027-01-23"), null));
 		assertThat(plan.ranges().get(0).afterDate()).isEqualTo(lastDay.minusDays(1));
 	}
 
 	@Test
 	void sameDayRerunHasNoNewDays() {
 		// 同じ日にもう一度実行（窓の末日は今回と同じ）
-		CollectPlan plan = CollectWindows.plan(TODAY, Optional.of(new LastS1(TODAY, TODAY.plusDays(180))));
+		CollectPlan plan = CollectWindows.plan(TODAY, Optional.of(new LastS1(TODAY, TODAY.plusDays(60))));
 
-		assertThat(plan.ranges()).hasSize(6).allSatisfy(r -> assertThat(r.afterDate()).isEqualTo(TODAY.minusDays(1)));
+		assertThat(plan.ranges()).hasSize(2).allSatisfy(r -> assertThat(r.afterDate()).isEqualTo(TODAY.minusDays(1)));
+	}
+
+	@Test
+	void recordFromThe180DayWindowHasNoNewDays() {
+		// 180 日の窓のときに成功した古い記録（開発の DB）。(b) はなく、(a) は 2 区間（05 の 3.3 の 3.(b)）
+		CollectPlan plan = CollectWindows.plan(TODAY,
+				Optional.of(new LastS1(TODAY.minusDays(1), TODAY.plusDays(180))));
+
+		assertThat(plan.ranges()).hasSize(2).allSatisfy(r -> assertThat(r.afterDate()).isEqualTo(TODAY.minusDays(2)));
+		assertThat(plan.windowEnd()).isEqualTo(TODAY.plusDays(60));
 	}
 
 	@Test
 	void newDaysStartNoEarlierThanToday() {
 		// 窓の末日が今日より前（とても長く止まっていた）。窓の外（今日より前）は照会しない
 		LocalDate lastDay = TODAY.minusDays(400);
-		CollectPlan plan = CollectWindows.plan(TODAY, Optional.of(new LastS1(lastDay, lastDay.plusDays(180))));
+		CollectPlan plan = CollectWindows.plan(TODAY, Optional.of(new LastS1(lastDay, lastDay.plusDays(60))));
 
-		List<CollectRange> newDays = plan.ranges().subList(6, plan.ranges().size());
+		List<CollectRange> newDays = plan.ranges().subList(2, plan.ranges().size());
 		assertThat(newDays).extracting(CollectRange::period).isEqualTo(CollectWindows.window(TODAY));
 		assertThat(newDays).allSatisfy(r -> assertThat(r.afterDate()).isNull());
 	}
@@ -96,7 +108,7 @@ class CollectWindowsTest {
 	void missingWindowEndIsTreatedAsFirstRun() {
 		CollectPlan plan = CollectWindows.plan(TODAY, Optional.of(new LastS1(TODAY.minusDays(1), null)));
 
-		assertThat(plan.ranges()).hasSize(6).allSatisfy(r -> assertThat(r.afterDate()).isNull());
+		assertThat(plan.ranges()).hasSize(2).allSatisfy(r -> assertThat(r.afterDate()).isNull());
 	}
 
 	@Test

@@ -24,6 +24,7 @@ import com.catticket.collect.row.VenueValues;
 import com.catticket.common.code.Genre;
 import com.catticket.common.code.PeriodType;
 import com.catticket.common.display.Period;
+import com.catticket.ranking.RankingTarget;
 
 /**
  * CollectMapper（実際の MySQL のテスト用 DB）。各テストはロールバックされる。
@@ -283,6 +284,63 @@ class CollectMapperTest {
 		if (!entries.isEmpty()) {
 			mapper.insertRankingEntries(id, entries, now);
 		}
+	}
+
+	// S2 の計画と S4 に渡す ID（05 の 3.4）。ほかのデータとぶつからない先の日付にする。2031-03-10 は月曜日
+	private static final Period DAY = new Period(LocalDate.of(2031, 3, 10), LocalDate.of(2031, 3, 10));
+
+	private static final Period WEEK = new Period(LocalDate.of(2031, 3, 3), LocalDate.of(2031, 3, 9));
+
+	/** 前日 → 先週の順（05 の 3.4 の照会の順） */
+	private static final List<RankingTarget> TARGETS = List.of(new RankingTarget(PeriodType.DAILY, DAY),
+			new RankingTarget(PeriodType.WEEKLY, WEEK));
+
+	private static RankingEntryInsert entry(int rank, String id) {
+		return new RankingEntryInsert(rank, id);
+	}
+
+	@Test
+	void findCompletedCollectionKeysReturnsOnlyTheTargetPeriods() {
+		replace(new RankingCollectionKey(PeriodType.DAILY, "ALL", DAY), List.of(entry(1, "PF1")), T1);
+		// 0 件の組も完了
+		replace(new RankingCollectionKey(PeriodType.DAILY, "GGGA", DAY), List.of(), T1);
+		replace(new RankingCollectionKey(PeriodType.WEEKLY, "ALL", WEEK), List.of(entry(1, "PF1")), T1);
+		// ほかの期間・ほかの期間の種類で同じ初日の組は返らない
+		replace(new RankingCollectionKey(PeriodType.DAILY, "ALL",
+				new Period(LocalDate.of(2031, 3, 9), LocalDate.of(2031, 3, 9))), List.of(entry(1, "PF1")), T1);
+		replace(new RankingCollectionKey(PeriodType.WEEKLY, "ALL",
+				new Period(LocalDate.of(2031, 3, 10), LocalDate.of(2031, 3, 16))), List.of(entry(1, "PF1")), T1);
+
+		assertThat(mapper.findCompletedCollectionKeys(TARGETS)).containsExactlyInAnyOrder(
+				new RankingCollectionKey(PeriodType.DAILY, "ALL", DAY),
+				new RankingCollectionKey(PeriodType.DAILY, "GGGA", DAY),
+				new RankingCollectionKey(PeriodType.WEEKLY, "ALL", WEEK));
+	}
+
+	@Test
+	void findRankingKopisIdsAreDistinctAndOnlyOfTheTargetPeriods() {
+		replace(new RankingCollectionKey(PeriodType.DAILY, "ALL", DAY), List.of(entry(1, "PFA"), entry(2, "PFB")),
+				T1);
+		replace(new RankingCollectionKey(PeriodType.DAILY, "AAAA", DAY), List.of(entry(1, "PFB")), T1);
+		replace(new RankingCollectionKey(PeriodType.DAILY, "ALL",
+				new Period(LocalDate.of(2031, 3, 9), LocalDate.of(2031, 3, 9))), List.of(entry(1, "PFOTHER")), T1);
+
+		// PFB は 2 行にあるが 1 回だけ。どちらも前日の 1 位なので公演 ID の順
+		assertThat(mapper.findRankingKopisIds(TARGETS)).containsExactly("PFA", "PFB");
+	}
+
+	@Test
+	void findRankingKopisIdsAreOrderedByPeriodThenRankThenId() {
+		// 先週の 1 位・前日の 3 位・前日の 1 位の順に入れる
+		replace(new RankingCollectionKey(PeriodType.WEEKLY, "ALL", WEEK), List.of(entry(1, "PFW1")), T1);
+		replace(new RankingCollectionKey(PeriodType.DAILY, "ALL", DAY),
+				List.of(entry(3, "PFD3"), entry(1, "PFD1"), entry(5, "PFBOTH")), T1);
+		// 前日の 5 位と先週の 1 位の両方にある ID
+		replace(new RankingCollectionKey(PeriodType.WEEKLY, "GGGA", WEEK), List.of(entry(1, "PFBOTH")), T1);
+		// 同じ期間・同じ順位でジャンルが違う ID は公演 ID の順
+		replace(new RankingCollectionKey(PeriodType.DAILY, "CCCA", DAY), List.of(entry(1, "PFA0")), T1);
+
+		assertThat(mapper.findRankingKopisIds(TARGETS)).containsExactly("PFA0", "PFD1", "PFD3", "PFBOTH", "PFW1");
 	}
 
 	@Test

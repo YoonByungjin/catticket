@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -64,7 +65,7 @@ class KopisClientTest {
 	private static final List<Duration> BACKOFF = List.of(Duration.ofSeconds(30), Duration.ofSeconds(60));
 
 	/** 遮断の印のテストで、割り当てに当たらない大きさ */
-	private static final CallLimit LIMIT = new CallLimit(300, 70, 10, 30, 5);
+	private static final CallLimit LIMIT = new CallLimit(60, 22, 4, 4, 3);
 
 	private final List<Duration> slept = new ArrayList<>();
 
@@ -83,10 +84,10 @@ class KopisClientTest {
 		RestClient.Builder builder = RestClient.builder().baseUrl(BASE);
 		server = MockRestServiceServer.bindTo(builder).build();
 		CatticketProperties props = new CatticketProperties(null, null,
-				new CatticketProperties.Kopis(BASE, key, Duration.ofSeconds(7), LIMIT), null, null, null, null, null,
-				null);
-		policy = new KopisCallPolicy(new Retry(slept::add), slept::add, props);
-		policy.startJob();
+				new CatticketProperties.Kopis(BASE, key, Duration.ofSeconds(15), Duration.ofSeconds(30), LIMIT), null,
+				null, null, null, null, null);
+		policy = new KopisCallPolicy(new Retry(slept::add), slept::add, props, new SplittableRandom(1L));
+		policy.startJob(10);
 		policy.startStep("S1");
 		return new KopisClient(builder.build(), props, policy);
 	}

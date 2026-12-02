@@ -14,6 +14,7 @@ import com.catticket.collect.GenreTrendStep;
 import com.catticket.collect.MissingPerformanceStep;
 import com.catticket.collect.PerformanceCollectStep;
 import com.catticket.collect.RankingCollectStep;
+import com.catticket.collect.RankingPlan;
 import com.catticket.collect.client.KopisCallPolicy;
 import com.catticket.common.batch.BatchContext;
 import com.catticket.common.batch.BatchJob;
@@ -87,16 +88,21 @@ public class DailyCollectJob implements BatchJob {
 		// S4 の入力（S2・S3 で見た公演 ID）。受賞作かどうかを S4 に渡すため2つに分ける（06 の 5.3）
 		Set<String> rankingIds = new LinkedHashSet<>();
 		Set<String> awardIds = new LinkedHashSet<>();
+		// S2 の上限をその日の計画で決めるため、S1 の前に DB だけで計画を作る（KOPIS は呼ばない。05 の 3.5）。
+		// DB の失敗はジョブの失敗にする（BatchJobRunner が捕まえる）
+		RankingPlan plan = rankingStep.plan(ctx.today());
 		// 止めた印・続けての失敗の数・送信の数は実行ごと（06 の 5.3）
-		policy.startJob();
+		policy.startJob(plan.plannedCalls());
 		boolean allSucceeded = true;
-		allSucceeded &= runKopisStep(ctx, PerformanceCollectStep.NAME, performanceStep::run);
-		allSucceeded &= runKopisStep(ctx, RankingCollectStep.NAME, c -> rankingStep.run(c, rankingIds));
-		allSucceeded &= runKopisStep(ctx, AwardCollectStep.NAME, c -> awardStep.run(c, awardIds));
+		allSucceeded &= runKopisStep(ctx, PerformanceCollectStep.NAME, true, performanceStep::run);
+		// 計画が 0 の S2 は割り当てが 0 でも呼ぶ（照会せずに S4 の公演 ID を DB から読むため。06 の 5.3）
+		allSucceeded &= runKopisStep(ctx, RankingCollectStep.NAME, plan.plannedCalls() > 0,
+				c -> rankingStep.run(c, plan, rankingIds));
+		allSucceeded &= runKopisStep(ctx, AwardCollectStep.NAME, true, c -> awardStep.run(c, awardIds));
 		// S2・S3 が途中で止まっても、それまでに足した ID で行う（05 の 3.2）
-		allSucceeded &= runKopisStep(ctx, MissingPerformanceStep.NAME,
+		allSucceeded &= runKopisStep(ctx, MissingPerformanceStep.NAME, true,
 				c -> missingStep.run(c, rankingIds, awardIds));
-		allSucceeded &= runKopisStep(ctx, GenreTrendStep.NAME, genreTrendStep::run);
+		allSucceeded &= runKopisStep(ctx, GenreTrendStep.NAME, true, genreTrendStep::run);
 		// S7 は KOPIS を呼ばないので、止めた後も行う（05 の 3.5）
 		StepRun s7 = recorder.startStep(ctx.jobRunId(), TranslationStep.NAME, DateTimes.now(clock));
 		allSucceeded &= finish(s7, invoke(ctx, TranslationStep.NAME, translationStep::run));
@@ -114,16 +120,18 @@ public class DailyCollectJob implements BatchJob {
 	 * KOPIS のステップ（S1〜S4・S6）を記録しながら実行する（06 の 5.3 の 2.）。
 	 * その実行の KOPIS を止めた後・割り当てが 0 のときは、呼ばずに失敗として記録する。
 	 *
+	 * @param needsAllowance 割り当てが 0 なら呼ばずに失敗にするか（計画が 0 の S2 だけ false）
 	 * @return ステップが成功したか
 	 */
-	private boolean runKopisStep(BatchContext ctx, String stepName, Function<BatchContext, StepResult> step) {
+	private boolean runKopisStep(BatchContext ctx, String stepName, boolean needsAllowance,
+			Function<BatchContext, StepResult> step) {
 		StepRun run = recorder.startStep(ctx.jobRunId(), stepName, DateTimes.now(clock));
 		if (policy.stopped()) {
 			return finish(run, StepResult.failure(kopisCalls(null, 0),
 					"skipped: KOPIS calls stopped in this run at " + policy.stopMessage()));
 		}
 		policy.startStep(stepName);
-		if (policy.allowance() == 0) {
+		if (needsAllowance && policy.allowance() == 0) {
 			return finish(run, StepResult.failure(kopisCalls(null, 0),
 					"skipped: no KOPIS call allowance left (" + policy.runCalls() + "/" + policy.perRun() + ")"));
 		}
