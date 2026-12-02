@@ -406,12 +406,19 @@ class PerformanceWebMvcTest {
 	@Test
 	void malformedPerformanceIdIs404WithoutCallingService() throws Exception {
 		// 英数字以外・21 文字以上は存在しない公演と同じ 404（03 の 7.1、06 の 3.3）
+		// 本文も「ない公演」の 404 と同じ形（03 の 7.3 のエラーの形: code・message・空の errors）
 		mvc.perform(get("/api/performances/PF-001"))
 			.andExpect(status().isNotFound())
-			.andExpect(jsonPath("$.code").value("PERFORMANCE_NOT_FOUND"));
+			.andExpect(jsonPath("$").value(Matchers.aMapWithSize(3)))
+			.andExpect(jsonPath("$.code").value("PERFORMANCE_NOT_FOUND"))
+			.andExpect(jsonPath("$.message").value(Matchers.not(Matchers.emptyOrNullString())))
+			.andExpect(jsonPath("$.errors").value(Matchers.empty()));
 		mvc.perform(get("/api/performances/" + "A".repeat(21)))
 			.andExpect(status().isNotFound())
-			.andExpect(jsonPath("$.code").value("PERFORMANCE_NOT_FOUND"));
+			.andExpect(jsonPath("$").value(Matchers.aMapWithSize(3)))
+			.andExpect(jsonPath("$.code").value("PERFORMANCE_NOT_FOUND"))
+			.andExpect(jsonPath("$.message").value(Matchers.not(Matchers.emptyOrNullString())))
+			.andExpect(jsonPath("$.errors").value(Matchers.empty()));
 		verify(performanceService, never()).getDetail(anyString(), any(), any());
 	}
 
