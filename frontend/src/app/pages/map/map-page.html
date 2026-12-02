@@ -2,6 +2,7 @@
   <app-venue-info
     [state]="state"
     [performances]="venuePerformancesState()"
+    [performancesPaged]="nearby() === null"
     (back)="clearSelection()"
     (retry)="reloadVenue()"
     (performancesPage)="changeVenuePage($event)"

@@ -32,10 +32,12 @@
       }
 
       @if (performances(); as list) {
-        <!-- その会場の公演（いまの検索条件に合うもの。02 の SC-01、03 の API-01 の注） -->
+        <!-- その会場の公演（いまの検索条件に合うもの。02 の SC-01、03 の API-01 の注。
+             「近くを見る」の間は API-05 の公演をそのまま。M-24） -->
         <app-result-list
           class="ct-venue__performances"
           [state]="list"
+          [paged]="performancesPaged()"
           (pageChange)="performancesPage.emit($event)"
           (retry)="retryPerformances.emit()"
         />

@@ -30,15 +30,21 @@
         }
         <div class="ct-detail__info">
           <div class="ct-detail__head">
-            <h1 class="ct-detail__title">
-              <span [attr.lang]="t.untranslated ? 'ko' : null">{{ t.value }}</span>
-              @if (t.untranslated) {
-                <span class="ct-label ct-label--original">{{ 'text.original' | translate }}</span>
-              }
+            <!-- R-13: 「原文」のラベルと原文の行は見出し（h1）の外に置く（公演のカードと同じ形）。
+                 見出しは公演名だけにして、読み上げで名前に「原文」などが混ざらないようにする -->
+            <div class="ct-detail__heading-text">
+              <div class="ct-detail__name">
+                <h1 class="ct-detail__title" [attr.lang]="t.untranslated ? 'ko' : null">
+                  {{ t.value }}
+                </h1>
+                @if (t.untranslated) {
+                  <span class="ct-label ct-label--original">{{ 'text.original' | translate }}</span>
+                }
+              </div>
               @if (t.original) {
-                <span class="ct-detail__original" lang="ko">{{ t.original }}</span>
+                <p class="ct-detail__original" lang="ko">{{ t.original }}</p>
               }
-            </h1>
+            </div>
             <span [class]="'ct-label ct-label--' + d.status">{{ statusKey() | translate }}</span>
           </div>
           <dl class="ct-detail__rows">

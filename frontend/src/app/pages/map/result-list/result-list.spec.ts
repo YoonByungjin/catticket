@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Page, PerformanceSummary } from '../../../core/api/api.types';
 import { BROWSER_STORAGE } from '../../../core/storage/safe-storage';
-import { LoadState } from '../load-state';
+import { LoadState, singlePage } from '../load-state';
 import { SUMMARY, page } from '../testing/fixtures';
 import { ResultList } from './result-list';
 
@@ -65,5 +65,16 @@ describe('ResultList (02 SC-01 result list)', () => {
     expect(el.querySelector('.mat-mdc-paginator-page-size')).toBeNull();
     (el.querySelector('button[aria-label="다음 페이지"]') as HTMLButtonElement).click();
     expect(pages).toEqual([2]);
+  });
+
+  it('shows all items without the paginator when not paged (API-05 venue performances, M-24)', async () => {
+    const items = Array.from({ length: 25 }, (_, i) => ({ ...SUMMARY, performanceId: `PF${i}` }));
+    const fixture = TestBed.createComponent(ResultList);
+    fixture.componentRef.setInput('state', { status: 'ok', data: singlePage(items) });
+    fixture.componentRef.setInput('paged', false);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('li app-performance-card')).toHaveLength(25);
+    expect(el.querySelector('mat-paginator')).toBeNull();
   });
 });

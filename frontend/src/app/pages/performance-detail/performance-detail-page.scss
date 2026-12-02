@@ -106,20 +106,32 @@
   margin-bottom: 16px;
 }
 
+// 公演名と原文の行（状態のラベルの左）
+.ct-detail__heading-text {
+  flex: 1;
+  min-width: 0;
+}
+
+// 公演名と「原文」のラベルの行（R-13。公演のカードと同じ形: ラベルは名前の右に縮めずに置く。
+// 公演名は overflow-wrap: anywhere で折り返すので、行の幅を超えない）
+.ct-detail__name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+
+  > .ct-label {
+    flex: none;
+  }
+}
+
 .ct-detail__title {
   margin: 0;
   font: var(--mat-sys-headline-small);
   overflow-wrap: anywhere;
 
-  :lang(ko) {
+  &:lang(ko) {
     word-break: keep-all;
   }
-}
-
-.ct-detail__original {
-  display: block;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
 }
 
 .ct-detail__rows {
@@ -153,8 +165,11 @@
   white-space: pre-line;
 }
 
-.ct-detail__address {
+// 住所と公演名の原文の行（同じ小さい文字）
+.ct-detail__address,
+.ct-detail__original {
   display: block;
+  margin: 0;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
 }

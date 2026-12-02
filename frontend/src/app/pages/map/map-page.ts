@@ -34,7 +34,7 @@ import { MapLoaderService } from '../../core/maps/map-loader.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { ViewportService } from '../../core/viewport/viewport.service';
 import { MapAttributionDialog } from './attribution-dialog';
-import { LoadState, resourceState } from './load-state';
+import { LoadState, isPastLastPage, resourceState, singlePage } from './load-state';
 import {
   INITIAL_ZOOM,
   SEOUL_CITY_HALL,
@@ -82,6 +82,9 @@ interface VenuePoint {
   readonly longitude: number;
   readonly count: number;
 }
+
+/** 公演の一覧の 1 ページの状態 */
+type PerformancePageState = LoadState<Page<PerformanceSummary>>;
 
 /** スマホ表示の下のシートの「지도 / 목록」（02 の SC-01） */
 export type SheetMode = 'map' | 'list';
@@ -150,9 +153,12 @@ export class MapPage {
     params: () => ({ filter: this.filter(), page: this.page(), lang: this.language.lang() }),
     stream: ({ params }) => this.performances.search(params.filter, params.page, params.lang),
   });
-  protected readonly resultsState = computed<LoadState<Page<PerformanceSummary>>>(() =>
-    resourceState(this.results),
-  );
+  private readonly rawResultsState = computed(() => resourceState(this.results));
+  /** 最後のページより後を読んだときは、1 ページ目を読み直す間の読み込み中にする（M-28） */
+  protected readonly resultsState = computed<PerformancePageState>(() => {
+    const state = this.rawResultsState();
+    return isPastLastPage(state) ? { status: 'loading' } : state;
+  });
 
   protected readonly markers = signal<LoadState<readonly MarkerItem[]>>({ status: 'loading' });
 
@@ -162,10 +168,11 @@ export class MapPage {
   protected readonly venueState = signal<LoadState<VenueSurroundingsResponse> | null>(null);
   private readonly venuePage = signal(0);
 
+  /** その会場の公演（API-01）。「近くを見る」の間は呼ばない（API-05 の公演を使う。M-24） */
   private readonly venuePerformances = rxResource({
     params: () => {
       const venueId = this.selectedVenueId();
-      return venueId === null
+      return venueId === null || this.nearby() !== null
         ? undefined
         : {
             filter: venueFilter(this.filter(), venueId),
@@ -175,9 +182,21 @@ export class MapPage {
     },
     stream: ({ params }) => this.performances.search(params.filter, params.page, params.lang),
   });
-  protected readonly venuePerformancesState = computed(() =>
-    this.selectedVenueId() === null ? null : resourceState(this.venuePerformances),
+  private readonly rawVenuePerformancesState = computed(() =>
+    resourceState(this.venuePerformances),
   );
+  protected readonly venuePerformancesState = computed<PerformancePageState | null>(() => {
+    const venueId = this.selectedVenueId();
+    if (venueId === null) {
+      return null;
+    }
+    const nearby = this.nearby();
+    if (nearby !== null) {
+      return this.nearbyVenuePerformances(nearby, venueId);
+    }
+    const state = this.rawVenuePerformancesState();
+    return isPastLastPage(state) ? { status: 'loading' } : state;
+  });
 
   // ---- 近くを見る（API-05）----
 
@@ -329,6 +348,18 @@ export class MapPage {
       });
     });
 
+    // 最後のページより後を読んだら（全件数はあるのにページが空）、1 ページ目を読み直す（M-28）
+    effect(() => {
+      if (isPastLastPage(this.rawResultsState())) {
+        untracked(() => this.page.set(0));
+      }
+    });
+    effect(() => {
+      if (isPastLastPage(this.rawVenuePerformancesState())) {
+        untracked(() => this.venuePage.set(0));
+      }
+    });
+
     // 地図を表示できないときは、スマホ表示の一覧のシートを開く（02 の 6.1）
     effect(() => {
       if (this.mapState() === 'unavailable') {
@@ -413,6 +444,10 @@ export class MapPage {
   }
 
   protected reloadVenuePerformances(): void {
+    if (this.nearby() !== null) {
+      this.reloadNearby();
+      return;
+    }
     this.venuePerformances.reload();
   }
 
@@ -501,6 +536,30 @@ export class MapPage {
     map.panTo(position);
     if ((map.getZoom() ?? 0) < VENUE_ZOOM) {
       map.setZoom(VENUE_ZOOM);
+    }
+  }
+
+  /**
+   * 「近くを見る」の間に選んだ会場の公演（02 の SC-01、M-24 の案 b）: API-05 の応答のその会場の
+   * performances をそのまま（並び・件数を変えない。ページはないので全件）。API-01 は呼ばず、検索の条件も使わない。
+   * 言語を切り替えて API-05 を読み直している間は読み込み中、失敗したときはエラー（もう一度読み込むは API-05）。
+   */
+  private nearbyVenuePerformances(
+    nearby: NearbyState,
+    venueId: string,
+  ): PerformancePageState | null {
+    switch (nearby.status) {
+      case 'ok': {
+        const venue = nearby.data.venues.find((v) => v.venueId === venueId);
+        return venue ? { status: 'ok', data: singlePage(venue.performances) } : null;
+      }
+      case 'error':
+        return { status: 'error' };
+      case 'locating':
+      case 'loading':
+        return { status: 'loading' };
+      default:
+        return null;
     }
   }
 

@@ -55,4 +55,17 @@ describe('MapSearchDialog (handset conditions)', () => {
     // mat-dialog-close の値は空（条件ではない）。地図の画面は検索しない
     expect(await closed).toBeFalsy();
   });
+
+  it('stays open and returns nothing while the conditions have an input error (M-23)', async () => {
+    const { dialog } = await open({ condition: EMPTY_CONDITION, boundsAvailable: true });
+    const start = dialog.querySelector('input[matStartDate]') as HTMLInputElement;
+    start.value = '2026.11.06';
+    start.dispatchEvent(new Event('input'));
+    (dialog.querySelector('.ct-search__submit') as HTMLButtonElement).click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(TestBed.inject(MatDialog).openDialogs).toHaveLength(1);
+    expect(dialog.querySelector('mat-error')?.textContent?.trim()).toBe(
+      '날짜 형식이 올바르지 않습니다',
+    );
+  });
 });

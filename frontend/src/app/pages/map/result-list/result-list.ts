@@ -50,7 +50,7 @@ import { LocalizedPaginatorIntl } from '../localized-intl';
             }
           </ul>
         }
-        @if (data.totalElements > pageSize) {
+        @if (paged() && data.totalElements > pageSize) {
           <mat-paginator
             class="ct-results__paginator"
             [length]="data.totalElements"
@@ -114,6 +114,8 @@ import { LocalizedPaginatorIntl } from '../localized-intl';
 })
 export class ResultList {
   readonly state = input.required<LoadState<Page<PerformanceSummary>>>();
+  /** ページ送りを出すか。ページのない一覧（「近くを見る」の間の会場の公演。API-05）は false で全件を出す */
+  readonly paged = input(true);
   /** ページ送り（0 から） */
   readonly pageChange = output<number>();
   /** エラーのときの「もう一度読み込む」 */

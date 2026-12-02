@@ -126,4 +126,17 @@ describe('VenueInfo (02 SC-01, F-01 3, F-05, F-06)', () => {
     (el.querySelector('app-result-list button') as HTMLButtonElement).click();
     expect(retry).toHaveBeenCalled();
   });
+
+  it('hides the paginator of the venue performances when not paged (M-24)', async () => {
+    const { fixture, el } = await render({ status: 'ok', data: SURROUNDINGS });
+    const items = Array.from({ length: 21 }, (_, i) => ({ ...SUMMARY, performanceId: `PF${i}` }));
+    fixture.componentRef.setInput('performances', {
+      status: 'ok',
+      data: { items, page: 0, size: 21, totalElements: 21, totalPages: 1 },
+    });
+    fixture.componentRef.setInput('performancesPaged', false);
+    await fixture.whenStable();
+    expect(el.querySelectorAll('app-result-list app-performance-card')).toHaveLength(21);
+    expect(el.querySelector('mat-paginator')).toBeNull();
+  });
 });

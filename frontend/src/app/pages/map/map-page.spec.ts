@@ -22,6 +22,7 @@ import { MapPage } from './map-page';
 import { ResultList } from './result-list/result-list';
 import { EMPTY_CONDITION, SearchCondition } from './search-form/search-condition';
 import { SearchForm } from './search-form/search-form';
+import { VenueInfo } from './venue-info/venue-info';
 import { installFakeGoogleMaps, removeFakeGoogleMaps } from './testing/fake-google-maps';
 import { MARKERS, SUMMARY, SURROUNDINGS, ko, page } from './testing/fixtures';
 
@@ -628,6 +629,100 @@ describe('MapPage SC-01', () => {
     expect(el.querySelector('.ct-nearby__message')?.textContent?.trim()).toBe(
       '500m 안에 공연이 없습니다',
     );
+  });
+
+  it('goes back to page 0 instead of the empty text when a page is past the end (M-28)', async () => {
+    const { fixture, el } = await render(page([SUMMARY], 21));
+    resultList(fixture).pageChange.emit(1);
+    expectSearch().flush(page([], 21, 1));
+    // 応答を状態に入れてから、効果が 1 ページ目にして読み直す
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    const first = http.expectOne(isSearch());
+    expect(first.request.params.get('page')).toBe('0');
+    fixture.detectChanges();
+    // 件数と矛盾する「조건에 맞는 공연이 없습니다」は出さず、読み直す間は読み込み中
+    expect(el.querySelector('.ct-results__message')).toBeNull();
+    expect(el.querySelectorAll('.ct-map-panel .ct-results__skeleton')).toHaveLength(3);
+    first.flush(page([SUMMARY], 21));
+    await settle(fixture);
+    expect(el.querySelector('app-performance-card')).not.toBeNull();
+    expect(el.querySelector('.ct-results__count')?.textContent?.trim()).toBe('검색 결과 21건');
+  });
+
+  it('goes back to page 0 of the venue performances when a page is past the end (M-28)', async () => {
+    const { fixture, el } = await readyWithMarkers();
+    markers(fixture)[0].mapClick.emit();
+    expectSearch('FC001247').flush(page([SUMMARY], 21));
+    http.expectOne((r) => r.url === '/api/venues/FC001247/surroundings').flush(SURROUNDINGS);
+    await settle(fixture);
+
+    const venueInfo = fixture.debugElement.query(By.directive(VenueInfo))
+      .componentInstance as VenueInfo;
+    venueInfo.performancesPage.emit(1);
+    expectSearch('FC001247').flush(page([], 21, 1));
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    const first = http.expectOne(isSearch('FC001247'));
+    expect(first.request.params.get('page')).toBe('0');
+    first.flush(page([SUMMARY], 21));
+    await settle(fixture);
+    expect(el.querySelector('app-venue-info .ct-results__message')).toBeNull();
+    expect(el.querySelector('app-venue-info app-performance-card')).not.toBeNull();
+  });
+
+  it('shows the API-05 performances of the venue as-is while 「근처 보기」 is shown (M-24)', async () => {
+    // 25 件（ページ送りの 20 件より多い）。並びは API-05 の応答のまま
+    const performances = Array.from({ length: 25 }, (_, i) => ({
+      ...SUMMARY,
+      performanceId: `PF27${String(i).padStart(4, '0')}`,
+      title: ko(`공연 ${i}`),
+    }));
+    const { fixture, el } = await readyWithMarkers();
+    // 検索の条件があっても使わない
+    searchForm(fixture).submitted.emit({ ...EMPTY_CONDITION, genres: ['AAAA'], keyword: '유령' });
+    expectSearch().flush(page([SUMMARY]));
+    http.expectOne((r) => r.url === '/api/performances/markers').flush(MARKERS);
+    await settle(fixture);
+
+    (el.querySelector('.ct-map-nearby') as HTMLButtonElement).click();
+    await settle(fixture);
+    http
+      .expectOne((r) => r.url === '/api/surroundings')
+      .flush({ ...NEARBY, venues: [{ ...NEARBY.venues[0], performances }] });
+    await settle(fixture);
+    expect(
+      markers(fixture).map((m) => (m.options()?.label as google.maps.MarkerLabel).text),
+    ).toEqual(['25']);
+
+    markers(fixture)[0].mapClick.emit();
+    TestBed.tick();
+    // API-01 を呼ばない。会場名・住所・駅・コインロッカーは API-04
+    http.expectNone((r) => r.url === '/api/performances');
+    const venueReq = http.expectOne((r) => r.url === '/api/venues/FC000009/surroundings');
+    venueReq.flush({
+      ...SURROUNDINGS,
+      venue: { ...SURROUNDINGS.venue, venueId: 'FC000009', name: ko('근처 극장') },
+    });
+    await settle(fixture);
+
+    const info = el.querySelector('.ct-map-panel app-venue-info') as HTMLElement;
+    expect(info.querySelector('h2')?.textContent).toContain('근처 극장');
+    expect(info.querySelector('.ct-results__count')?.textContent?.trim()).toBe('검색 결과 25건');
+    const titles = Array.from(info.querySelectorAll('app-performance-card .ct-card__title')).map(
+      (t) => t.textContent?.trim(),
+    );
+    expect(titles).toEqual(performances.map((p) => p.title.value));
+    // ページがないので全件を出し、ページ送りは出さない
+    expect(info.querySelector('mat-paginator')).toBeNull();
+    expect(info.querySelectorAll('app-station-list li').length).toBeGreaterThan(0);
+
+    // 「뒤로」で「근처 보기」の一覧に戻る（API-01 は呼ばない）
+    (info.querySelector('.ct-venue__back') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(el.querySelector('app-venue-info')).toBeNull();
+    expect(el.querySelector('app-nearby-list')).not.toBeNull();
+    http.expectNone((r) => r.url === '/api/performances');
   });
 
   describe('handset', () => {

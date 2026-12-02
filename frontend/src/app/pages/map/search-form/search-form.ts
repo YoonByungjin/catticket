@@ -10,7 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -48,6 +48,16 @@ export const KEYWORD_MAX_LENGTH = 100;
 const VENUE_KEYWORD_MAX_LENGTH = 50;
 /** 会場の名前の入力から候補（API-06）を引くまでの待ち */
 const VENUE_DEBOUNCE_MS = 300;
+
+/**
+ * 会場の欄に文字があるのに候補（API-06）から選んでいない誤り（02 の SC-01、M-23）。
+ * 候補を選ぶと値は会場になり、欄の文字を書き換えると文字に戻る（選んでいない状態）。
+ * 空の欄は誤りではない（会場の条件なしで検索する）。
+ */
+export const venueSelectedValidator: ValidatorFn = (control) =>
+  typeof control.value === 'string' && control.value.trim() !== ''
+    ? { venueNotSelected: true }
+    : null;
 
 /**
  * SC-01 の検索の条件（02 の SC-01、F-02。部品は 07 の 3.）。
@@ -101,7 +111,10 @@ export class SearchForm {
     placeMode: new FormControl<PlaceMode>('district', { nonNullable: true }),
     districts: new FormControl<string[]>([], { nonNullable: true }),
     // 入力中は文字、候補を選ぶと会場（displayWith で名前を出す）
-    venue: new FormControl<string | SelectedVenue>('', { nonNullable: true }),
+    venue: new FormControl<string | SelectedVenue>('', {
+      nonNullable: true,
+      validators: venueSelectedValidator,
+    }),
     genres: new FormControl<string[]>([], { nonNullable: true }),
     ongoing: new FormControl(false, { nonNullable: true }),
     upcoming: new FormControl(false, { nonNullable: true }),
@@ -166,6 +179,21 @@ export class SearchForm {
     return status === 'ongoing' ? 'performance.status.ONGOING' : 'performance.status.UPCOMING';
   }
 
+  /**
+   * 期間の欄の誤りの文言（02 の SC-01、M-23）。日付の形の誤りがあるときは形の文言だけ
+   * （読めない日付は値が null になり、前後は比べられない）。開始日と終了日が同じ日は誤りではない。
+   */
+  protected periodError(): MessageKey | null {
+    const { start, end } = this.form.controls.range.controls;
+    if (start.hasError('matDatepickerParse') || end.hasError('matDatepickerParse')) {
+      return 'search.error.dateFormat';
+    }
+    if (start.hasError('matStartDateInvalid') || end.hasError('matEndDateInvalid')) {
+      return 'search.error.dateOrder';
+    }
+    return null;
+  }
+
   protected readonly displayVenue = (value: string | SelectedVenue | null): string =>
     typeof value === 'string' || value === null ? (value ?? '') : value.name.value;
 
@@ -178,6 +206,7 @@ export class SearchForm {
     this.venueCandidates.set([]);
   }
 
+  /** 入力の誤りがあるときは検索しない（条件を渡さない。02 の SC-01、M-23） */
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();

@@ -131,7 +131,7 @@ describe('PerformanceDetailPage SC-02 (login-free parts)', () => {
     const h1 = el.querySelector('h1');
     expect(h1?.textContent?.trim()).toBe('오페라의 유령');
     // 韓国語の画面では原文の併記・「원문」のラベルを出さない
-    expect(h1?.querySelector('.ct-detail__original, .ct-label')).toBeNull();
+    expect(el.querySelector('.ct-detail__original, .ct-label--original')).toBeNull();
     expect(el.querySelector('.ct-detail__head .ct-label--ONGOING')?.textContent?.trim()).toBe(
       '공연 중',
     );
@@ -280,10 +280,14 @@ describe('PerformanceDetailPage SC-02 (login-free parts)', () => {
     http.expectOne((r) => r.url === '/api/venues/FC001247/surroundings').flush(SURROUNDINGS);
     await settle(fixture);
 
-    const title = el.querySelector('h1 > span') as HTMLElement;
-    expect(title.textContent).toBe('오페라의 유령');
+    const title = el.querySelector('h1') as HTMLElement;
+    expect(title.textContent?.trim()).toBe('오페라의 유령');
     expect(title.getAttribute('lang')).toBe('ko');
-    expect(el.querySelector('h1 .ct-label--original')?.textContent?.trim()).toBe('原文');
+    // R-13: 「原文」のラベルは見出しの外（名前の右）。見出しの文字は公演名だけ
+    expect(title.querySelector('.ct-label')).toBeNull();
+    const label = el.querySelector('.ct-detail__name > .ct-label--original');
+    expect(label?.textContent?.trim()).toBe('原文');
+    expect(label?.previousElementSibling).toBe(title);
     expect(el.querySelector('.ct-detail__stats h2')?.textContent?.trim()).toBe('統計・評判');
     expect(el.querySelector('.ct-detail__original')).toBeNull();
     expect(el.querySelector('app-rating')?.textContent).toContain('4.3（12）');
@@ -306,8 +310,14 @@ describe('PerformanceDetailPage SC-02 (login-free parts)', () => {
     await advance();
     http.expectOne((r) => r.url === '/api/venues/FC001247/surroundings').flush(SURROUNDINGS);
     await settle(fixture);
-    expect(el.querySelector('h1 > span')?.textContent).toBe('オペラ座の怪人');
-    expect(el.querySelector('h1 .ct-detail__original')?.textContent).toBe('오페라의 유령');
+    const title = el.querySelector('h1') as HTMLElement;
+    expect(title.textContent?.trim()).toBe('オペラ座の怪人');
+    expect(title.getAttribute('lang')).toBeNull();
+    // R-13: 原文の行も見出しの外（見出しの下）
+    expect(title.querySelector('.ct-detail__original')).toBeNull();
+    const original = el.querySelector('.ct-detail__heading-text > .ct-detail__original');
+    expect(original?.textContent).toBe('오페라의 유령');
+    expect(original?.getAttribute('lang')).toBe('ko');
     expect((el.querySelector('img.ct-detail__poster') as HTMLImageElement).alt).toBe(
       'オペラ座の怪人',
     );

@@ -106,6 +106,10 @@ export const ko = {
   'search.resultCount': '검색 결과 {count}건',
   'search.empty': '조건에 맞는 공연이 없습니다. 조건을 바꿔 보세요',
   'search.searchThisArea': '이 범위로 검색',
+  // 検索の条件の入力の誤り（02 の SC-01、M-23。欄の下の mat-error）
+  'search.error.dateFormat': '날짜 형식이 올바르지 않습니다',
+  'search.error.dateOrder': '시작일은 종료일과 같은 날이거나 그보다 앞이어야 합니다',
+  'search.error.venueNotSelected': '목록에서 공연장을 골라 주세요',
   // スマホ表示の下のシートの「지도 / 목록」（02 の SC-01、07 の 3.）
   'sheet.label': '표시 전환',
   'sheet.map': '지도',

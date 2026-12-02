@@ -17,6 +17,9 @@
     </mat-date-range-input>
     <mat-datepicker-toggle matIconSuffix [for]="picker" />
     <mat-date-range-picker #picker />
+    @if (periodError(); as error) {
+      <mat-error>{{ error | translate }}</mat-error>
+    }
   </mat-form-field>
 
   <div class="ct-search__group">
@@ -43,7 +46,8 @@
           <mat-label>{{ 'search.district' | translate }}</mat-label>
           <mat-select formControlName="districts" multiple>
             @for (district of districts; track district) {
-              <!-- 区の日本語の表示名は設計書にないため、いまは原文（韓国語）を出す -->
+              <!-- 区の名前は 02 の 3.4 で画面の辞書の対象。日本語の名前は M-21 で決める（02 の 3.4 の表を待っている）。
+                   それまでは原文（韓国語）を出す -->
               <mat-option [value]="district"
                 ><span lang="ko">{{ district }}</span></mat-option
               >
@@ -72,6 +76,9 @@
               </mat-option>
             }
           </mat-autocomplete>
+          @if (form.controls.venue.hasError('venueNotSelected')) {
+            <mat-error>{{ 'search.error.venueNotSelected' | translate }}</mat-error>
+          }
         </mat-form-field>
       }
     }
