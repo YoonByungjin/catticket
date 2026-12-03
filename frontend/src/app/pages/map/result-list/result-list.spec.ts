@@ -47,6 +47,15 @@ describe('ResultList (02 SC-01 result list)', () => {
     );
   });
 
+  it('uses the given count key 「공연 N건」 for the API-05 venue performances (M-32)', async () => {
+    const fixture = TestBed.createComponent(ResultList);
+    fixture.componentRef.setInput('state', { status: 'ok', data: singlePage([SUMMARY, SUMMARY]) });
+    fixture.componentRef.setInput('countKey', 'venue.performanceCount');
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.ct-results__count')?.textContent?.trim()).toBe('공연 2건');
+  });
+
   it('shows the cards with ratings and no paginator for one page', async () => {
     const { el } = await render({ status: 'ok', data: page([SUMMARY, SUMMARY]) });
     expect(el.querySelectorAll('li app-performance-card')).toHaveLength(2);

@@ -708,7 +708,8 @@ describe('MapPage SC-01', () => {
 
     const info = el.querySelector('.ct-map-panel app-venue-info') as HTMLElement;
     expect(info.querySelector('h2')?.textContent).toContain('근처 극장');
-    expect(info.querySelector('.ct-results__count')?.textContent?.trim()).toBe('검색 결과 25건');
+    // 件数の行は「검색 결과」ではなく「공연 N건」（M-32）
+    expect(info.querySelector('.ct-results__count')?.textContent?.trim()).toBe('공연 25건');
     const titles = Array.from(info.querySelectorAll('app-performance-card .ct-card__title')).map(
       (t) => t.textContent?.trim(),
     );
@@ -723,6 +724,100 @@ describe('MapPage SC-01', () => {
     expect(el.querySelector('app-venue-info')).toBeNull();
     expect(el.querySelector('app-nearby-list')).not.toBeNull();
     http.expectNone((r) => r.url === '/api/performances');
+  });
+
+  /** 「近くを見る」を開き（API-05 に NEARBY を返す）、その会場（FC000009）の印を選ぶ */
+  async function nearbyWithVenue(): Promise<{ fixture: ComponentFixture<MapPage>; el: HTMLElement }> {
+    const view = await readyWithMarkers();
+    (view.el.querySelector('.ct-map-nearby') as HTMLButtonElement).click();
+    await settle(view.fixture);
+    http.expectOne((r) => r.url === '/api/surroundings').flush(NEARBY);
+    await settle(view.fixture);
+    markers(view.fixture)[0].mapClick.emit();
+    TestBed.tick();
+    http.expectOne((r) => r.url === '/api/venues/FC000009/surroundings').flush({
+      ...SURROUNDINGS,
+      venue: { ...SURROUNDINGS.venue, venueId: 'FC000009', name: ko('근처 극장') },
+    });
+    await settle(view.fixture);
+    return view;
+  }
+
+  /** 言語を ja に切り替え、API-05 に nearby を返す（ほかの読み直しにも答える） */
+  async function switchToJaWithNearby(
+    fixture: ComponentFixture<MapPage>,
+    nearby: NearbyResponse,
+  ): Promise<void> {
+    TestBed.inject(LanguageService).switchTo('ja');
+    TestBed.tick();
+    http.expectOne(isSearch()).flush(page([SUMMARY]));
+    http.expectOne((r) => r.url === '/api/performances/markers').flush(MARKERS);
+    http.expectOne((r) => r.url === '/api/venues/FC000009/surroundings').flush(SURROUNDINGS);
+    const nearbyReq = http.expectOne((r) => r.url === '/api/surroundings');
+    expect(nearbyReq.request.params.get('lang')).toBe('ja');
+    nearbyReq.flush(nearby);
+    await settle(fixture);
+  }
+
+  it('shows 「공연 N건」 / 「公演 N件」 above the venue performances while 「근처 보기」 is shown (M-32)', async () => {
+    const { fixture, el } = await nearbyWithVenue();
+    const count = () =>
+      el.querySelector('.ct-map-panel app-venue-info .ct-results__count')?.textContent?.trim();
+    expect(count()).toBe('공연 2건');
+
+    await switchToJaWithNearby(fixture, NEARBY);
+    expect(count()).toBe('公演 2件');
+    // 通常の検索の一覧は「検索結果 N件」のまま
+    expect(el.querySelector('.ct-map-panel__main .ct-results__count')?.textContent?.trim()).toBe(
+      '検索結果 1件',
+    );
+  });
+
+  it('keeps 「검색 결과 N건」 for the venue performances outside 「근처 보기」 (API-01)', async () => {
+    const { fixture, el } = await readyWithMarkers();
+    await selectMarker(fixture, 0, 'FC001247');
+    expect(
+      el.querySelector('.ct-map-panel app-venue-info .ct-results__count')?.textContent?.trim(),
+    ).toBe('검색 결과 1건');
+  });
+
+  it('closes the venue info and returns to the 「근처 보기」 list when the venue is gone after a language switch (M-33)', async () => {
+    const { fixture, el } = await nearbyWithVenue();
+    const map = stubMap(fixture).googleMap;
+    map.panTo.mockClear();
+    map.setZoom.mockClear();
+
+    // 消えた会場がない API-05 の結果（その間に公演が終わったなど）
+    await switchToJaWithNearby(fixture, {
+      ...NEARBY,
+      venues: [{ ...NEARBY.venues[0], venueId: 'FC000010', name: ko('다른 극장') }],
+    });
+
+    expect(el.querySelector('app-venue-info')).toBeNull();
+    const list = el.querySelector('.ct-map-panel app-nearby-list') as HTMLElement;
+    expect(list).not.toBeNull();
+    const tabs = Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]'));
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual(['公演', '駅', 'コインロッカー']);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(list.querySelector('.ct-nearby__venue-name')?.textContent).toContain('다른 극장');
+    // カメラは変えない。消えた会場の印は消える
+    expect(map.panTo).not.toHaveBeenCalled();
+    expect(map.setZoom).not.toHaveBeenCalled();
+    expect(markers(fixture)).toHaveLength(1);
+    expect(markers(fixture)[0].options()?.title).toContain('다른 극장');
+    http.expectNone((r) => r.url.startsWith('/api/venues/'));
+  });
+
+  it('keeps the venue info when the venue is still in the reloaded 「근처 보기」 (M-33)', async () => {
+    const { fixture, el } = await nearbyWithVenue();
+    const before = document.activeElement;
+    await switchToJaWithNearby(fixture, NEARBY);
+    const info = el.querySelector('.ct-map-panel app-venue-info') as HTMLElement;
+    expect(info).not.toBeNull();
+    expect(info.querySelectorAll('app-performance-card')).toHaveLength(2);
+    expect(el.querySelector('app-nearby-list')).toBeNull();
+    expect(document.activeElement).toBe(before);
   });
 
   describe('handset', () => {
@@ -743,6 +838,16 @@ describe('MapPage SC-01', () => {
       const { fixture, el } = await readyWithMarkers();
       await selectMarker(fixture, 1, 'FC000001');
       expect(el.querySelector('.ct-map-sheet app-venue-info h2')).not.toBeNull();
+    });
+
+    it('keeps the sheet as it is when the venue is gone after a language switch (M-33)', async () => {
+      const { fixture, el } = await nearbyWithVenue();
+      expect(el.querySelector('.ct-map-sheet--open app-venue-info')).not.toBeNull();
+      await switchToJaWithNearby(fixture, { ...NEARBY, venues: [] });
+      expect(el.querySelector('app-venue-info')).toBeNull();
+      expect(el.querySelector('.ct-map-sheet--open app-nearby-list')).not.toBeNull();
+      const firstTab = el.querySelector<HTMLElement>('.ct-map-sheet app-nearby-list [role="tab"]');
+      expect(document.activeElement).toBe(firstTab);
     });
 
     it('searches by the keyword field on the map', async () => {

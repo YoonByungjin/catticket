@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -314,6 +316,8 @@ export class MapPage {
   });
 
   private readonly googleMap = viewChild(GoogleMap);
+  private readonly nearbyList = viewChild(NearbyList);
+  private readonly injector = inject(Injector);
   private markersRequest?: Subscription;
   private venueRequest?: Subscription;
   private nearbyRequest?: Subscription;
@@ -551,6 +555,7 @@ export class MapPage {
     switch (nearby.status) {
       case 'ok': {
         const venue = nearby.data.venues.find((v) => v.venueId === venueId);
+        // 会場がない結果は、受け取ったときに会場の情報を閉じる（M-33。loadNearby）ので、ここには来ない
         return venue ? { status: 'ok', data: singlePage(venue.performances) } : null;
       }
       case 'error':
@@ -561,6 +566,16 @@ export class MapPage {
       default:
         return null;
     }
+  }
+
+  /**
+   * 言語の切り替えで読み直した API-05 に選んでいた会場がないとき（02 の SC-01、M-33）: 会場の情報の「戻る」と
+   * 同じにする（カメラ・スマホ表示のシートは変えない。一覧は作り直されるので最初のタブ「公演」で開く）。
+   * フォーカスは一覧の最初のタブへ移し、一覧に戻ったことが分かるようにする
+   */
+  private returnToNearbyList(): void {
+    this.clearSelection();
+    afterNextRender(() => this.nearbyList()?.focusFirstTab(), { injector: this.injector });
   }
 
   private loadMarkers(lang: Lang, filter: PerformanceFilter): void {
@@ -590,7 +605,13 @@ export class MapPage {
     this.nearbyRequest?.unsubscribe();
     this.nearby.set({ status: 'loading' });
     this.nearbyRequest = this.surroundings.nearby(position.lat, position.lng, lang).subscribe({
-      next: (data) => this.nearby.set({ status: 'ok', data }),
+      next: (data) => {
+        const venueId = this.selectedVenueId();
+        this.nearby.set({ status: 'ok', data });
+        if (venueId !== null && !data.venues.some((v) => v.venueId === venueId)) {
+          this.returnToNearbyList();
+        }
+      },
       error: () => this.nearby.set({ status: 'error' }),
     });
   }

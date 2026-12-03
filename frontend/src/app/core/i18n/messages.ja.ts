@@ -42,6 +42,7 @@ export const ja: Messages = {
   'venue.noStations': '500m 以内に駅はありません',
   'venue.noLockers': '500m 以内にコインロッカーはありません',
   'venue.noLocation': '会場の位置情報がないため、周辺の情報を表示できません',
+  'venue.performanceCount': '公演 {count}件',
   'subway.line': '{line}号線',
   'distance.meters': '{meters}m',
 

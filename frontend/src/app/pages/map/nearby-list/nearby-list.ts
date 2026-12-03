@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTabsModule } from '@angular/material/tabs';
 import { NearbyResponse } from '../../../api/surrounding/surrounding.types';
@@ -170,9 +178,18 @@ export class NearbyList {
   readonly retry = output<void>();
 
   protected readonly skeletons = [1, 2, 3];
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly data = computed(() => {
     const state = this.state();
     return state.status === 'ok' ? state.data : null;
   });
+
+  /**
+   * タブの最初のタブ「공연 / 公演」にフォーカスを移す（02 の SC-01、M-33: 会場の情報が閉じて一覧に戻ったとき）。
+   * MatTabGroup.focusTab は今のフォーカスの位置と同じだと何もしないので、タブの要素を直接フォーカスする
+   */
+  focusFirstTab(): void {
+    this.host.nativeElement.querySelector<HTMLElement>('[role="tab"]')?.focus();
+  }
 }

@@ -3,6 +3,7 @@
     [state]="state"
     [performances]="venuePerformancesState()"
     [performancesPaged]="nearby() === null"
+    [performancesCountKey]="nearby() === null ? 'search.resultCount' : 'venue.performanceCount'"
     (back)="clearSelection()"
     (retry)="reloadVenue()"
     (performancesPage)="changeVenuePage($event)"

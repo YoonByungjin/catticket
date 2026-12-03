@@ -36,6 +36,10 @@ export class VenueInfo {
   readonly performances = input<LoadState<Page<PerformanceSummary>> | null>(null);
   /** その会場の公演のページ送りを出すか（API-05 の公演はページがないので false） */
   readonly performancesPaged = input(true);
+  /** その会場の公演の件数の行の文言（「近くを見る」の間は「公演 N件」。02 の SC-01、M-32） */
+  readonly performancesCountKey = input<'search.resultCount' | 'venue.performanceCount'>(
+    'search.resultCount',
+  );
   /** その会場の公演のページ送り */
   readonly performancesPage = output<number>();
   /** その会場の公演のエラーのときの「もう一度読み込む」 */

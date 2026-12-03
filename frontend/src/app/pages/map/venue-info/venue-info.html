@@ -38,6 +38,7 @@
           class="ct-venue__performances"
           [state]="list"
           [paged]="performancesPaged()"
+          [countKey]="performancesCountKey()"
           (pageChange)="performancesPage.emit($event)"
           (retry)="retryPerformances.emit()"
         />

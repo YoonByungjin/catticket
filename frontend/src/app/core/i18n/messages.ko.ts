@@ -51,6 +51,8 @@ export const ko = {
   'venue.noStations': '500m 안에 역이 없습니다',
   'venue.noLockers': '500m 안에 물품보관함이 없습니다',
   'venue.noLocation': '공연장 위치 정보가 없어 주변 정보를 표시할 수 없습니다',
+  // 「近くを見る」の間の会場の公演の件数（API-05。検索ではないので「검색 결과」と書かない。02 の SC-01、M-32）
+  'venue.performanceCount': '공연 {count}건',
   // 路線の表示（ADR 0007 決定3: 画面の辞書）。{line} は 1〜8
   'subway.line': '{line}호선',
   // 距離（m の整数。02 の SC-01）

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { Page, PerformanceSummary } from '../../../core/api/api.types';
+import { MessageKey } from '../../../core/i18n/messages';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { PerformanceCard } from '../../../shared/performance-card/performance-card';
 import { SEARCH_PAGE_SIZE } from '../../../api/performance/performance.service';
@@ -37,7 +38,7 @@ import { LocalizedPaginatorIntl } from '../localized-intl';
       @case ('ok') {
         @let data = page()!;
         <p class="ct-results__count" role="status">
-          {{ 'search.resultCount' | translate: { count: data.totalElements } }}
+          {{ countKey() | translate: { count: data.totalElements } }}
         </p>
         @if (data.items.length === 0) {
           <div class="ct-results__message">
@@ -116,6 +117,13 @@ export class ResultList {
   readonly state = input.required<LoadState<Page<PerformanceSummary>>>();
   /** ページ送りを出すか。ページのない一覧（「近くを見る」の間の会場の公演。API-05）は false で全件を出す */
   readonly paged = input(true);
+  /**
+   * 件数の行の文言。ふだんは「検索結果 N件」、「近くを見る」の間の会場の公演（API-05）は
+   * 検索ではないので「公演 N件」（02 の SC-01、M-32）
+   */
+  readonly countKey = input<Extract<MessageKey, 'search.resultCount' | 'venue.performanceCount'>>(
+    'search.resultCount',
+  );
   /** ページ送り（0 から） */
   readonly pageChange = output<number>();
   /** エラーのときの「もう一度読み込む」 */
