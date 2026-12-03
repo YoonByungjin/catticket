@@ -1,0 +1,58 @@
+<section
+  class="ct-venue"
+  [attr.aria-labelledby]="data() ? 'ct-venue-name' : null"
+  [attr.aria-busy]="state().status === 'loading'"
+>
+  <button mat-button type="button" class="ct-venue__back" (click)="back.emit()">
+    {{ 'common.back' | translate }}
+  </button>
+
+  @switch (state().status) {
+    @case ('loading') {
+      <!-- 07 の 4.3: 灰色の枠（動きは付けない） -->
+      <div class="ct-venue__skeleton ct-venue__skeleton--title"></div>
+      <div class="ct-venue__skeleton"></div>
+      <div class="ct-venue__skeleton"></div>
+    }
+    @case ('error') {
+      <div class="ct-venue__state">
+        <p>{{ 'state.loadFailed' | translate }}</p>
+        <button mat-stroked-button type="button" (click)="retry.emit()">
+          {{ 'state.reload' | translate }}
+        </button>
+      </div>
+    }
+    @case ('ok') {
+      @let data = this.data()!;
+      <h2 id="ct-venue-name" class="ct-venue__name">
+        <app-localized-text [text]="data.venue.name" [withOriginal]="true" />
+      </h2>
+      @if (data.venue.address) {
+        <p class="ct-venue__address"><app-localized-text [text]="data.venue.address" /></p>
+      }
+
+      @if (performances(); as list) {
+        <!-- その会場の公演（いまの検索条件に合うもの。02 の SC-01、03 の API-01 の注。
+             「近くを見る」の間は API-05 の公演をそのまま。M-24） -->
+        <app-result-list
+          class="ct-venue__performances"
+          [state]="list"
+          [paged]="performancesPaged()"
+          [countKey]="performancesCountKey()"
+          (pageChange)="performancesPage.emit($event)"
+          (retry)="retryPerformances.emit()"
+        />
+      }
+
+      @if (!data.hasLocation) {
+        <p class="ct-venue__empty">{{ 'venue.noLocation' | translate }}</p>
+      } @else {
+        <h3 class="ct-venue__heading">{{ 'venue.stations' | translate }}</h3>
+        <app-station-list [stations]="data.stations" />
+
+        <h3 class="ct-venue__heading">{{ 'venue.lockers' | translate }}</h3>
+        <app-locker-list [lockers]="data.lockers" />
+      }
+    }
+  }
+</section>

@@ -29,7 +29,7 @@ class TaskRunnerTest {
 	}
 
 	private static TaskRunner runner(String task, BatchJob... jobs) {
-		CatticketProperties props = new CatticketProperties(null, null, null, null, null, null, null, null, task);
+		CatticketProperties props = new CatticketProperties(null, null, null, null, null, null, null, null, null, task);
 		return new TaskRunner(props, List.of(jobs));
 	}
 

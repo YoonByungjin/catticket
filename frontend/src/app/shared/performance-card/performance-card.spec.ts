@@ -36,9 +36,12 @@ describe('PerformanceCard (02 3.7, 07 4.4)', () => {
     });
   });
 
-  async function render(p: PerformanceSummary): Promise<HTMLElement> {
+  async function render(p: PerformanceSummary, showRating?: boolean): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(PerformanceCard);
     fixture.componentRef.setInput('performance', p);
+    if (showRating !== undefined) {
+      fixture.componentRef.setInput('showRating', showRating);
+    }
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
@@ -70,6 +73,31 @@ describe('PerformanceCard (02 3.7, 07 4.4)', () => {
     const el = await render(summary({ rating: { average: 4.3, count: 12 } }));
     expect(el.textContent).not.toContain('4.3');
     expect(el.querySelector('mat-icon')).toBeNull();
+  });
+
+  // M-15: SC-01 の一覧では評価を出す（SC-03 は出さない既定のまま）
+  it('shows the rating last when showRating is true (F-30, 07 4.4)', async () => {
+    const el = await render(summary({ rating: { average: 4.3, count: 12 } }), true);
+    const rating = el.querySelector('.ct-card__text > app-rating');
+    expect(rating?.textContent?.replace(/\s+/g, '')).toBe('star4.3(12)');
+    // 文字の順: … → ラベル → 評価（07 の 4.4）
+    expect(el.querySelector('.ct-card__labels')?.nextElementSibling).toBe(rating);
+    expect(rating?.querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('shows "no reviews yet" for 0 reviews when showRating is true', async () => {
+    const el = await render(summary({ rating: { average: null, count: 0 } }), true);
+    expect(text(el, 'app-rating')).toBe('아직 리뷰가 없습니다');
+  });
+
+  it('shows nothing for a null rating even when showRating is true', async () => {
+    const el = await render(summary({ rating: null }), true);
+    expect(el.querySelector('app-rating')).toBeNull();
+  });
+
+  it('does not show the rating when showRating is false', async () => {
+    const el = await render(summary({ rating: { average: 4.3, count: 12 } }), false);
+    expect(el.querySelector('app-rating')).toBeNull();
   });
 
   it('shows the award badge only with an award (F-31)', async () => {

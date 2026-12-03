@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.catticket.surrounding.SurroundingMapper">
+
+  <!-- API-04 のエラーは会場がないときの 404 だけ（03 の 8.2） -->
+  <select id="findVenue" resultType="com.catticket.surrounding.row.VenueRow">
+    SELECT kopis_venue_id AS venue_id, name, address, latitude, longitude
+    FROM venue
+    WHERE kopis_venue_id = #{kopisVenueId}
+  </select>
+
+  <!-- idx_station_location を使う四角の絞り込み。並べ替えは距離が決まってから Java で行う -->
+  <select id="findStationsInBounds" resultType="com.catticket.surrounding.row.StationRow">
+    SELECT id, name_ko, name_ja, line, latitude, longitude
+    FROM station
+    WHERE latitude BETWEEN #{minLatitude} AND #{maxLatitude}
+      AND longitude BETWEEN #{minLongitude} AND #{maxLongitude}
+  </select>
+
+  <select id="findLockersByStationIds" resultType="com.catticket.surrounding.row.LockerRow">
+    SELECT station_id, location_text
+    FROM coin_locker
+    WHERE station_id IN
+    <foreach collection="stationIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    <!-- 03 の 8.2 の並び順がすべて同じ行も、毎回同じ順で返すため -->
+    ORDER BY id
+  </select>
+
+  <!-- idx_venue_location を使う四角の絞り込み（BETWEEN なので座標のない会場は出ない。P-11） -->
+  <select id="findPublicVenuesInBounds" resultType="com.catticket.surrounding.row.VenueLocationRow">
+    SELECT v.kopis_venue_id AS venue_id, v.name, v.latitude, v.longitude
+    FROM venue v
+    WHERE v.latitude BETWEEN #{bounds.minLatitude} AND #{bounds.maxLatitude}
+      AND v.longitude BETWEEN #{bounds.minLongitude} AND #{bounds.maxLongitude}
+      AND EXISTS (
+        SELECT 1 FROM performance_effective pe
+        WHERE pe.venue_id = v.id
+          AND <include refid="com.catticket.common.db.SharedSql.publicCondition"/>
+      )
+  </select>
+
+</mapper>

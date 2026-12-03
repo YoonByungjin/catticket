@@ -1,0 +1,241 @@
+@use '../../../theme/breakpoints' as bp;
+
+// PC 表示: ヘッダーとフッターの間を埋める（.ct-main の縦の flex の中で伸びる）
+:host {
+  display: flex;
+  flex: 1 0 auto;
+  min-height: 480px;
+
+  // スマホ表示: 地図を全面に出す（ヘッダー 56px を除いた高さ。フッターはその下）
+  @media #{bp.$handset} {
+    flex: none;
+    height: calc(100dvh - 56px);
+    min-height: 0;
+  }
+}
+
+.ct-map-page {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 400px 1fr;
+  min-height: 0;
+}
+
+.ct-map-page--handset {
+  display: flex;
+  flex-direction: column;
+}
+
+// PC 表示の左のパネル。会場の情報・「近くを見る」は中に重ねる（02 の SC-01）
+.ct-map-panel {
+  position: relative;
+  min-height: 0;
+  border-right: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.ct-map-panel__main,
+.ct-map-panel__overlay {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+// 重ねている間は下の条件・一覧を見えなくし、フォーカスも当たらないようにする（入力の値とスクロールの位置は残す）
+.ct-map-panel__main--covered {
+  visibility: hidden;
+}
+
+.ct-map-panel__overlay {
+  background: var(--mat-sys-surface-container-low);
+}
+
+.ct-map-panel__title {
+  margin: 0 0 16px;
+  font: var(--mat-sys-title-medium);
+}
+
+.ct-map-panel__divider {
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.ct-map-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+google-map {
+  display: block;
+  height: 100%;
+}
+
+.ct-map-loading {
+  height: 100%;
+  background: var(--ct-placeholder);
+}
+
+// 07 の 5.: 地図の領域を surface-container で塗り、中央に 02 の 6.1 の文言
+.ct-map-message {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 24px;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  text-align: center;
+
+  p {
+    max-width: 400px;
+    margin: 0;
+  }
+}
+
+// 印の読み込みの失敗（02 の 3.6）。地図の上に重ねる
+.ct-map-error {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  padding: 16px;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  text-align: center;
+  box-shadow: var(--mat-sys-level2);
+
+  p {
+    margin: 0 0 12px;
+  }
+}
+
+// 地図の左下の出典の文字のリンク。押せる範囲 44px（07 の 4.2）
+.ct-map-attribution {
+  position: absolute;
+  bottom: 24px;
+  left: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-body-small);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline-width: var(--mat-focus-indicator-border-width, 3px);
+    outline-style: var(--mat-focus-indicator-border-style, solid);
+    outline-color: var(--mat-focus-indicator-border-color, var(--mat-sys-primary));
+    outline-offset: 2px;
+  }
+}
+
+// スマホ表示の下のシート（07 の 2.3: 上の角 28px。2.5: 地図の上に重なる部品だけ影）。画面の幅いっぱい
+.ct-map-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px;
+  border-radius: 28px 28px 0 0;
+  background: var(--mat-sys-surface-container-low);
+  box-shadow: var(--mat-sys-level2);
+}
+
+.ct-map-sheet--open {
+  flex: 0 0 55%;
+}
+
+.ct-map-sheet__toggle {
+  align-self: flex-start;
+}
+
+// シートの中の一覧のカードは最大 640px で中央（07 の 2.4）
+.ct-map-sheet__body {
+  flex: 1;
+  width: 100%;
+  max-width: 640px;
+  min-height: 0;
+  margin: 0 auto;
+  overflow-y: auto;
+}
+
+// 地図の上のボタン（07 の 4.5・2.5: mat-flat-button に影）
+.ct-map-nearby,
+.ct-map-this-area {
+  position: absolute;
+  box-shadow: var(--mat-sys-level2);
+}
+
+.ct-map-nearby {
+  top: 16px;
+  right: 16px;
+
+  .ct-map-page--handset & {
+    top: auto;
+    right: 16px;
+    bottom: 24px;
+  }
+}
+
+.ct-map-this-area {
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  .ct-map-page--handset & {
+    top: 80px;
+  }
+}
+
+// スマホ表示の上のキーワードの入力欄と「条件」（試作 SC-01 mobile）
+.ct-map-top {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+.ct-map-keyword {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.ct-map-keyword__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 24px;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+  box-shadow: var(--mat-sys-level2);
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.ct-map-conditions {
+  flex: none;
+  min-height: 48px;
+  background: var(--mat-sys-surface);
+  box-shadow: var(--mat-sys-level2);
+}

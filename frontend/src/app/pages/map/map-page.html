@@ -1,0 +1,186 @@
+<ng-template #venueInfo let-state>
+  <app-venue-info
+    [state]="state"
+    [performances]="venuePerformancesState()"
+    [performancesPaged]="nearby() === null"
+    [performancesCountKey]="nearby() === null ? 'search.resultCount' : 'venue.performanceCount'"
+    (back)="clearSelection()"
+    (retry)="reloadVenue()"
+    (performancesPage)="changeVenuePage($event)"
+    (retryPerformances)="reloadVenuePerformances()"
+  />
+</ng-template>
+
+<ng-template #nearbyList let-state>
+  <app-nearby-list [state]="state" (back)="closeNearby()" (retry)="reloadNearby()" />
+</ng-template>
+
+<ng-template #resultList>
+  <app-result-list
+    [state]="resultsState()"
+    (pageChange)="changePage($event)"
+    (retry)="reloadResults()"
+  />
+</ng-template>
+
+<div class="ct-map-page" [class.ct-map-page--handset]="handset()">
+  @if (!handset()) {
+    <!-- PC 表示の左のパネル（07 の 2.4: 幅 400px）。上に条件、下に一覧。
+         会場の情報・「近くを見る」はパネルの中に重ねて出す（02 の SC-01）。下の条件・一覧は入力のまま残す -->
+    <aside class="ct-map-panel">
+      <div
+        class="ct-map-panel__main"
+        [class.ct-map-panel__main--covered]="venueState() || nearby()"
+      >
+        <h2 class="ct-map-panel__title">{{ 'search.title' | translate }}</h2>
+        <app-search-form
+          [condition]="condition()"
+          [boundsAvailable]="boundsAvailable()"
+          (submitted)="search($event)"
+        />
+        <hr class="ct-map-panel__divider" />
+        <ng-container [ngTemplateOutlet]="resultList" />
+      </div>
+      @if (venueState(); as state) {
+        <div class="ct-map-panel__overlay">
+          <ng-container [ngTemplateOutlet]="venueInfo" [ngTemplateOutletContext]="{ $implicit: state }" />
+        </div>
+      } @else if (nearby(); as state) {
+        <div class="ct-map-panel__overlay">
+          <ng-container [ngTemplateOutlet]="nearbyList" [ngTemplateOutletContext]="{ $implicit: state }" />
+        </div>
+      }
+    </aside>
+  }
+
+  <section
+    class="ct-map-area"
+    [attr.aria-label]="'header.nav.map' | translate"
+    [attr.aria-busy]="mapState() === 'idle' || mapState() === 'loading'"
+  >
+    @switch (mapState()) {
+      @case ('ready') {
+        @for (scheme of mapInstances(); track scheme) {
+          <google-map
+            width="100%"
+            height="100%"
+            [attr.data-color-scheme]="scheme"
+            [options]="mapOptions()"
+            (idle)="rememberView()"
+          >
+            @for (marker of markerViews(); track marker.venueId) {
+              <map-marker
+                [position]="marker.position"
+                [options]="marker.options"
+                (mapClick)="selectVenue(marker)"
+              />
+            }
+            @for (station of stationMarkers(); track station.key) {
+              <map-marker
+                class="ct-station-marker"
+                [position]="station.position"
+                [options]="station.options"
+              />
+            }
+            @if (currentLocationMarker(); as current) {
+              <map-marker
+                class="ct-current-marker"
+                [position]="current.position"
+                [options]="current.options"
+              />
+            }
+            @if (circle(); as c) {
+              <map-circle [center]="c.center" [radius]="radius" [options]="c.options" />
+            }
+          </google-map>
+        }
+        @if (markers().status === 'error') {
+          <div class="ct-map-error" role="alert">
+            <p>{{ 'state.loadFailed' | translate }}</p>
+            <button mat-stroked-button type="button" (click)="reloadMarkers()">
+              {{ 'state.reload' | translate }}
+            </button>
+          </div>
+        }
+      }
+      @case ('unavailable') {
+        <!-- 02 の 6.1（P-07）。原因は文言に書かない（Issue #48 の M-3） -->
+        <div class="ct-map-message">
+          <p>{{ 'map.unavailable' | translate }}</p>
+        </div>
+      }
+      @default {
+        <!-- 読み込み中: 灰色の枠（02 の SC-01、07 の 4.3） -->
+        <div class="ct-map-loading"></div>
+      }
+    }
+
+    @if (handset()) {
+      <!-- スマホ表示: 上にキーワードの入力欄と「条件」（02 の SC-01） -->
+      <div class="ct-map-top">
+        <form class="ct-map-keyword" role="search" (submit)="searchKeyword($event, keyword.value)">
+          <input
+            #keyword
+            type="search"
+            class="ct-map-keyword__input"
+            [value]="condition().keyword"
+            [placeholder]="'search.keyword' | translate"
+            [attr.aria-label]="'search.keyword' | translate"
+            maxlength="100"
+            autocomplete="off"
+            enterkeyhint="search"
+          />
+        </form>
+        <button mat-stroked-button type="button" class="ct-map-conditions" (click)="openConditions()">
+          <mat-icon>tune</mat-icon>
+          {{ 'search.conditions' | translate }}
+        </button>
+      </div>
+    }
+
+    <!-- 地図の上のボタン（07 の 4.5）。「近くを見る」は地図を表示できなくても使える（02 の 6.1） -->
+    @if (showSearchThisArea()) {
+      <button mat-flat-button type="button" class="ct-map-this-area" (click)="searchThisArea()">
+        {{ 'search.searchThisArea' | translate }}
+      </button>
+    }
+    <button mat-flat-button type="button" class="ct-map-nearby" (click)="showNearby()">
+      <mat-icon>my_location</mat-icon>
+      {{ 'nearby.button' | translate }}
+    </button>
+
+    @if (handset()) {
+      <!-- スマホ表示は地図が全面でフッターが見えないため、地図の左下に出典（02 の 3.2、07 の 4.2） -->
+      <button type="button" class="ct-map-attribution" (click)="openAttribution()">
+        {{ 'map.attribution' | translate }}
+      </button>
+    }
+  </section>
+
+  @if (handset()) {
+    <!-- スマホ表示の下のシート（07 の 3.: CDK で自作し、モーダルにしない）。「지도 / 목록」で切り替える -->
+    <section class="ct-map-sheet" [class.ct-map-sheet--open]="sheetMode() === 'list'">
+      <mat-button-toggle-group
+        class="ct-map-sheet__toggle"
+        [value]="sheetMode()"
+        (change)="sheetMode.set($event.value)"
+        [attr.aria-label]="'sheet.label' | translate"
+        hideSingleSelectionIndicator
+      >
+        <mat-button-toggle value="map">{{ 'sheet.map' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="list">{{ 'sheet.list' | translate }}</mat-button-toggle>
+      </mat-button-toggle-group>
+      @if (sheetMode() === 'list') {
+        <div class="ct-map-sheet__body">
+          @if (venueState(); as state) {
+            <ng-container [ngTemplateOutlet]="venueInfo" [ngTemplateOutletContext]="{ $implicit: state }" />
+          } @else if (nearby(); as state) {
+            <ng-container [ngTemplateOutlet]="nearbyList" [ngTemplateOutletContext]="{ $implicit: state }" />
+          } @else {
+            <ng-container [ngTemplateOutlet]="resultList" />
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

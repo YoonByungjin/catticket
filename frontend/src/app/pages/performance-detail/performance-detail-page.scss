@@ -1,0 +1,303 @@
+@use '../../../theme/breakpoints' as bp;
+
+// 07 の 2.4: 中身の最大の幅は PC 1200px・スマホ表示 640px で中央
+.ct-detail-page {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px;
+
+  @media #{bp.$handset} {
+    max-width: 640px;
+    padding: 24px 16px;
+  }
+}
+
+// 07 の 2.4.1: PC は左（幅 2）に基本情報 → 予約 → 統計、右（幅 1）に周辺（sticky）。
+// スマホ表示は1段で 基本情報 → 統計 → 予約 → 周辺（DOM の順）
+.ct-detail {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-areas:
+    'basic side'
+    'booking side'
+    'stats side';
+  align-items: start;
+  gap: 32px;
+}
+
+.ct-detail--handset {
+  grid-template-columns: 1fr;
+  grid-template-areas: none;
+  gap: 24px;
+}
+
+.ct-detail__basic {
+  grid-area: basic;
+}
+
+.ct-detail__booking {
+  grid-area: booking;
+}
+
+.ct-detail__stats {
+  grid-area: stats;
+}
+
+.ct-detail__side {
+  position: sticky;
+  top: calc(64px + 24px);
+  grid-area: side;
+  max-height: calc(100vh - 64px - 48px);
+  overflow-y: auto;
+
+  .ct-detail--handset & {
+    position: static;
+    grid-area: auto;
+    max-height: none;
+  }
+}
+
+.ct-detail--handset > * {
+  grid-area: auto;
+}
+
+.ct-detail__card {
+  padding: 24px;
+}
+
+.ct-detail__basic {
+  flex-direction: row;
+  gap: 24px;
+
+  .ct-detail--handset & {
+    flex-direction: column;
+  }
+}
+
+.ct-detail__poster {
+  flex: 0 0 240px;
+  width: 240px;
+  height: 320px;
+  object-fit: cover;
+  border-radius: var(--mat-sys-corner-small);
+
+  .ct-detail--handset & {
+    align-self: center;
+  }
+}
+
+.ct-detail__poster--none,
+.ct-detail__skeleton {
+  background: var(--ct-placeholder);
+}
+
+.ct-detail__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ct-detail__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+// 公演名と原文の行（状態のラベルの左）
+.ct-detail__heading-text {
+  flex: 1;
+  min-width: 0;
+}
+
+// 公演名と「原文」のラベルの行（R-13。公演のカードと同じ形: ラベルは名前の右に縮めずに置く。
+// 公演名は overflow-wrap: anywhere で折り返すので、行の幅を超えない）
+.ct-detail__name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+
+  > .ct-label {
+    flex: none;
+  }
+}
+
+.ct-detail__title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+  overflow-wrap: anywhere;
+
+  &:lang(ko) {
+    word-break: keep-all;
+  }
+}
+
+.ct-detail__rows {
+  margin: 0;
+}
+
+.ct-detail__row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 16px;
+  padding: 6px 0;
+
+  dt {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-medium);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    font: var(--mat-sys-body-large);
+  }
+
+  .ct-detail--handset & {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+.ct-detail__text {
+  white-space: pre-line;
+}
+
+// 住所と公演名の原文の行（同じ小さい文字）
+.ct-detail__address,
+.ct-detail__original {
+  display: block;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.ct-detail__heading {
+  margin: 0 0 12px;
+  font: var(--mat-sys-title-medium);
+}
+
+.ct-detail__heading--next {
+  margin-top: 24px;
+}
+
+.ct-detail__subheading {
+  margin: 16px 0 8px;
+  font: var(--mat-sys-title-small);
+}
+
+.ct-detail__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ct-detail__openrun {
+  margin: 8px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.ct-detail__rankings,
+.ct-detail__links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct-detail__rankings li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  padding: 4px 0;
+}
+
+// 07 の 4.6
+.ct-detail__rank {
+  color: var(--mat-sys-tertiary);
+  font: var(--mat-sys-body-medium);
+}
+
+.ct-detail__aggregation {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+  font-variant-numeric: tabular-nums;
+}
+
+// 07 の 2.6: 押せる範囲 44px
+.ct-detail__link {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-body-large);
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.ct-detail__empty,
+.ct-detail__message {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  text-align: center;
+}
+
+.ct-detail__message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.ct-detail__skeleton {
+  height: 160px;
+  margin-bottom: 16px;
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.ct-detail__skeleton--tall {
+  height: 360px;
+}
+
+// 押せないラベル（07 の 3.・5.）。カード（shared/performance-card）と同じ色
+.ct-label {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--mat-sys-corner-small);
+  font: var(--mat-sys-label-medium);
+  white-space: nowrap;
+}
+
+.ct-label--ONGOING {
+  background: var(--ct-success-container);
+  color: var(--ct-success);
+}
+
+.ct-label--UPCOMING {
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-primary);
+}
+
+.ct-label--ENDED,
+.ct-label--original {
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.ct-label--award {
+  border: 1px solid var(--mat-sys-tertiary);
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-tertiary);
+}

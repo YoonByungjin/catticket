@@ -1,7 +1,7 @@
 # 0006. 地図は Google Maps JavaScript API を使い、使用量の上限と予算アラートを設定する
 
 - 日付: 2026-11-05
-- 状態: 採用（2026-11-05、人間が決定）
+- 状態: 採用（2026-11-05、人間が決定）。「追記」を追加（2026-11-30、Issue #48 の M-11。決定は変えない）
 - 置き換え: **0004 を置き換える**（0004 の決定に、費用の上限・アラート、言語の切り替え、要件 F-05〜F-07 との関係を加える）。0004 の状態は「置き換え済み（→ 0006）」
 - 関係する要件: F-01, F-05, F-06, F-07, F-10, N-07（U-14）
 
@@ -75,6 +75,23 @@
 - NAVER Maps の無料利用量の条件: https://guide.ncloud-docs.com/docs/maps-spec （検索結果で確認）
 - OpenStreetMap のタイル利用ポリシー: https://operations.osmfoundation.org/policies/tiles/
 
+## 追記（2026-11-30、Issue #48）
+
+決定（1〜7）は変えない。実装（Issue #48）で分かった注意点と、そのときの手順を記す（人間の決定 M-11、2026-11-30、Issue #48 コメント 7272331949）。確認日はすべて 2026-11-30。
+
+1. **印（マーカー）の部品が非推奨であること**: 地図の印は `@angular/google-maps` の `<map-marker>`（中身は `google.maps.Marker`）で作っている。`google.maps.Marker` は Maps JavaScript API 3.56（2024年2月）から**非推奨**（deprecated）で、後継は `google.maps.marker.AdvancedMarkerElement`。今は終わりの日付は決まっておらず、終わる前に少なくとも 12 か月前に告知される（公式）。
+   - 危険: 告知が出てから 12 か月の間に移らないと、印（会場・現在地・駅）が出なくなる。F-01・F-05〜F-07 の地図の部分が使えなくなる。
+   - 今は移らない（M-11）。後継は **map ID が必要**で（公式）、map ID は Google Cloud の設定が増えるため（決定にない設定）。
+2. **終わりの日付の告知が出たときの手順**:
+   1. architect が map ID を使う新しい ADR を書き、人間が承認する（この ADR の決定にない Google Cloud の設定が増えるため。map ID の作り方・本番用と開発用の分け方・課金への影響を公式で確かめて書く）。
+   2. map ID は API キーと同じく**リポジトリに書かない**（設定ファイル・ドキュメント・テストにも書かない）。環境変数で渡す（渡し方は新しい ADR で決める。0018 の API キーと同じ形を候補にする）。
+   3. frontend-dev が `<map-marker>` を `@angular/google-maps` の `<map-advanced-marker>`（`AdvancedMarkerElement` を包む部品。`mapId` のある `<google-map>` が必要）に移し、`importLibrary("marker")` を読み込む。02 の 3.8 の暗い表示（`colorScheme`）と印の色（07 の 4.5）が変わらないことを画面で確かめる。
+   4. 02・06・07 の該当箇所を直す。
+3. 確認した公式ドキュメント（確認日: 2026-11-30）:
+   - 非推奨の一覧（`google.maps.Marker` は 3.56 から非推奨、終わりの予定はない、少なくとも 12 か月前に告知、後継は `AdvancedMarkerElement`）: https://developers.google.com/maps/deprecations
+   - 移行の手順（`importLibrary("marker")`、map ID が必要）: https://developers.google.com/maps/documentation/javascript/advanced-markers/migration
+   - `@angular/google-maps` の `MapAdvancedMarker`（`mapId` のある `google-map` が必要）: https://raw.githubusercontent.com/angular/components/main/src/google-maps/map-advanced-marker/README.md
+
 ---
 
 ## 한국어
@@ -82,7 +99,7 @@
 ### 0006. 지도는 Google Maps JavaScript API를 쓰고, 사용량 상한과 예산 알림을 설정한다
 
 - 날짜: 2026-11-05
-- 상태: 채택(2026-11-05, 사람이 결정)
+- 상태: 채택(2026-11-05, 사람이 결정). "추가 기록"을 추가(2026-11-30, Issue #48의 M-11. 결정은 바꾸지 않음)
 - 대체: **0004를 대체한다**(0004의 결정에 비용 상한·알림, 언어 전환, 요건 F-05~F-07과의 관계를 더한다). 0004의 상태는 "대체됨(→ 0006)"
 - 관련 요건: F-01, F-05, F-06, F-07, F-10, N-07 (U-14)
 
@@ -155,3 +172,20 @@
 - 언어 지정(`language` 파라미터는 불러올 때 지정): https://developers.google.com/maps/documentation/javascript/localization
 - NAVER Maps 무료 이용량 조건: https://guide.ncloud-docs.com/docs/maps-spec (검색 결과로 확인)
 - OpenStreetMap 타일 이용 정책: https://operations.osmfoundation.org/policies/tiles/
+
+### 추가 기록 (2026-11-30, Issue #48)
+
+결정(1~7)은 바꾸지 않는다. 구현(Issue #48)에서 알게 된 주의점과 그때의 절차를 적는다(사람의 결정 M-11, 2026-11-30, Issue #48 코멘트 7272331949). 확인일은 모두 2026-11-30.
+
+1. **마커 부품이 비권장(deprecated)이라는 점**: 지도 마커는 `@angular/google-maps`의 `<map-marker>`(내부는 `google.maps.Marker`)로 만든다. `google.maps.Marker`는 Maps JavaScript API 3.56(2024년 2월)부터 **비권장**이고, 후속은 `google.maps.marker.AdvancedMarkerElement`. 지금은 종료일이 정해지지 않았고, 종료 전 최소 12개월 전에 공지된다(공식).
+   - 위험: 공지 후 12개월 안에 옮기지 않으면 마커(공연장·현재 위치·역)가 나오지 않게 된다. F-01·F-05~F-07의 지도 부분을 쓸 수 없게 된다.
+   - 지금은 옮기지 않는다(M-11). 후속은 **map ID가 필요**하고(공식), map ID는 Google Cloud 설정이 늘어나기 때문(결정에 없는 설정).
+2. **종료일 공지가 나왔을 때의 절차**:
+   1. architect가 map ID를 쓰는 새 ADR을 쓰고 사람이 승인한다(이 ADR의 결정에 없는 Google Cloud 설정이 늘어나므로. map ID 만드는 법·운영용과 개발용 나누기·과금 영향을 공식 문서로 확인해 쓴다).
+   2. map ID는 API 키와 마찬가지로 **저장소에 쓰지 않는다**(설정 파일·문서·테스트에도 쓰지 않는다). 환경 변수로 넘긴다(넘기는 방법은 새 ADR에서 정한다. 0018의 API 키와 같은 형태를 후보로 한다).
+   3. frontend-dev가 `<map-marker>`를 `@angular/google-maps`의 `<map-advanced-marker>`(`AdvancedMarkerElement`를 감싸는 부품. `mapId`가 있는 `<google-map>`이 필요)로 옮기고 `importLibrary("marker")`를 불러온다. 02의 3.8의 어두운 표시(`colorScheme`)와 마커 색(07의 4.5)이 바뀌지 않는지 화면에서 확인한다.
+   4. 02·06·07의 해당 부분을 고친다.
+3. 확인한 공식 문서(확인일: 2026-11-30):
+   - 비권장 목록(`google.maps.Marker`는 3.56부터 비권장, 종료 예정 없음, 최소 12개월 전 공지, 후속은 `AdvancedMarkerElement`): https://developers.google.com/maps/deprecations
+   - 이전 절차(`importLibrary("marker")`, map ID 필요): https://developers.google.com/maps/documentation/javascript/advanced-markers/migration
+   - `@angular/google-maps`의 `MapAdvancedMarker`(`mapId`가 있는 `google-map` 필요): https://raw.githubusercontent.com/angular/components/main/src/google-maps/map-advanced-marker/README.md

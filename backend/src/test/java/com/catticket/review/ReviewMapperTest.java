@@ -2,6 +2,7 @@ package com.catticket.review;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.catticket.review.row.RatingStatRow;
+import com.catticket.review.row.ReviewRow;
 
 /**
  * ReviewMapper（実際の MySQL のテスト用 DB）。各テストはロールバックされる。
@@ -45,6 +47,28 @@ class ReviewMapperTest {
 		List<RatingStatRow> rows = reviewMapper.sumAndCount(List.of(p1, p2, p3));
 
 		assertThat(rows).containsExactlyInAnyOrder(new RatingStatRow(p1, 13, 3), new RatingStatRow(p2, 1, 1));
+	}
+
+	@Test
+	void findByUserAndPerformanceReturnsOwnReviewWithNickname() {
+		jdbcTemplate.update("INSERT INTO venue (kopis_venue_id, name) VALUES ('FCRV02', '극장')");
+		long venueId = id("SELECT id FROM venue WHERE kopis_venue_id = 'FCRV02'");
+		long p1 = insertPerformance("PFRV11", venueId);
+		long p2 = insertPerformance("PFRV12", venueId);
+		long u1 = insertUser("d@example.com", "고양이");
+		long u2 = insertUser("e@example.com", "개");
+		jdbcTemplate.update("INSERT INTO review (user_id, performance_id, rating, body, created_at, updated_at)"
+				+ " VALUES (?, ?, 4, '좋아요', '2026-11-29 14:03:00', '2026-11-29 14:03:00')", u1, p1);
+		insertReview(u2, p1, 2);
+		long reviewId = id("SELECT id FROM review WHERE user_id = " + u1 + " AND performance_id = " + p1);
+
+		ReviewRow row = reviewMapper.findByUserAndPerformance(u1, p1).orElseThrow();
+
+		assertThat(row).isEqualTo(new ReviewRow(reviewId, 4, "좋아요", "고양이", LocalDateTime.of(2026, 11, 29, 14, 3, 0)));
+		// 本文のないレビューは null
+		assertThat(reviewMapper.findByUserAndPerformance(u2, p1).orElseThrow().body()).isNull();
+		// ほかの公演・ほかの人のレビューは返さない
+		assertThat(reviewMapper.findByUserAndPerformance(u1, p2)).isEmpty();
 	}
 
 	private long id(String sql) {

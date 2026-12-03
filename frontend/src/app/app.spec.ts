@@ -1,12 +1,15 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { of, throwError } from 'rxjs';
+import { PerformanceService } from './api/performance/performance.service';
 import { App } from './app';
 import { routes } from './app.routes';
 import { AuthMeResponse } from './core/api/api.types';
+import { GoogleMapsApi } from './core/maps/google-maps-api';
 import { BROWSER_STORAGE } from './core/storage/safe-storage';
 import { ViewportService } from './core/viewport/viewport.service';
 
@@ -37,8 +40,6 @@ describe('App shell and routes', () => {
 
   // 02 の 2. 画面一覧の URL
   const screens: [string, string][] = [
-    ['/', 'SC-01'],
-    ['/performances/PF123456', 'SC-02'],
     ['/login', 'SC-04'],
     ['/signup', 'SC-05'],
     ['/signup/verify', 'SC-06'],
@@ -57,6 +58,44 @@ describe('App shell and routes', () => {
     await harness.navigateByUrl(url);
     const section = harness.routeNativeElement?.querySelector('[data-screen-id]');
     expect(section?.getAttribute('data-screen-id')).toBe(screenId);
+  });
+
+  it('lazy-loads SC-01 at / and asks API-07 for the map key only there', async () => {
+    // 一覧（API-01）は読み込みが終わるまで画面が安定しないので、すぐ返す偽物にする
+    const search = vi.fn(() => of({ items: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }));
+    TestBed.configureTestingModule({
+      providers: [
+        // Google へ通信しない（ADR 0018 決定4）
+        { provide: GoogleMapsApi, useValue: { load: vi.fn(), onAuthFailure: vi.fn() } },
+        { provide: PerformanceService, useValue: { search, markers: vi.fn() } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-map-page');
+    http.expectOne('/api/map-config').flush({ apiKey: null });
+    // ensureLoaded の Promise の続きが状態を変えてから描画する
+    await new Promise((resolve) => setTimeout(resolve));
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.querySelector('.ct-map-message')).not.toBeNull();
+    // 地図を表示できなくても一覧（API-01）は読む（02 の 6.1）
+    expect(search).toHaveBeenCalled();
+    http.verify();
+  });
+
+  it('lazy-loads SC-02 at /performances/:performanceId and asks API-03', async () => {
+    const detail = vi.fn(() =>
+      throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' })),
+    );
+    TestBed.configureTestingModule({
+      providers: [{ provide: PerformanceService, useValue: { detail } }],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/performances/PF123456');
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('app-performance-detail-page');
+    expect(detail).toHaveBeenCalledWith('PF123456', 'ko');
+    expect(harness.routeNativeElement?.textContent).toContain('공연을 찾을 수 없습니다');
   });
 
   it('lazy-loads SC-03 at /rankings (Issue #40 decision)', async () => {

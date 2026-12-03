@@ -1,0 +1,51 @@
+:host {
+  display: block;
+}
+
+.ct-venue__back {
+  margin-bottom: 8px;
+}
+
+.ct-venue__name {
+  margin: 0 0 4px;
+  font: var(--mat-sys-title-large);
+}
+
+.ct-venue__address {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.ct-venue__heading {
+  margin: 24px 0 8px;
+  font: var(--mat-sys-title-medium);
+}
+
+.ct-venue__performances {
+  margin-top: 16px;
+}
+
+.ct-venue__empty,
+.ct-venue__state {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  text-align: center;
+}
+
+.ct-venue__state p {
+  margin: 0 0 12px;
+}
+
+.ct-venue__skeleton {
+  height: 20px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: var(--ct-placeholder);
+}
+
+.ct-venue__skeleton--title {
+  width: 60%;
+  height: 28px;
+}

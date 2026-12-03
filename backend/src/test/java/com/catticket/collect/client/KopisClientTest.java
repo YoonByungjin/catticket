@@ -84,7 +84,7 @@ class KopisClientTest {
 		server = MockRestServiceServer.bindTo(builder).build();
 		CatticketProperties props = new CatticketProperties(null, null,
 				new CatticketProperties.Kopis(BASE, key, Duration.ofSeconds(7), LIMIT), null, null, null, null, null,
-				null);
+				null, null);
 		policy = new KopisCallPolicy(new Retry(slept::add), slept::add, props);
 		policy.startJob();
 		policy.startStep("S1");

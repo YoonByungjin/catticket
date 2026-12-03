@@ -4,3 +4,6 @@ catticket:
   # テストでバッチを自動で動かさない。catticket.task も設定しない
   scheduler:
     enabled: false
+  # .env に開発用のキーがあってもテストに持ち込まない（キーなしで動くこと。06 の 7.2）
+  google-maps:
+    api-key: ""
