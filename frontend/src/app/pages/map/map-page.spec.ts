@@ -820,6 +820,44 @@ describe('MapPage SC-01', () => {
     expect(document.activeElement).toBe(before);
   });
 
+  it('returns to the 「근처 보기」 list when 「もう一度読み込む」 succeeds without the venue after a failed reload (M-33)', async () => {
+    const { fixture, el } = await nearbyWithVenue();
+    TestBed.inject(LanguageService).switchTo('ja');
+    TestBed.tick();
+    http.expectOne(isSearch()).flush(page([SUMMARY]));
+    http.expectOne((r) => r.url === '/api/performances/markers').flush(MARKERS);
+    http.expectOne((r) => r.url === '/api/venues/FC000009/surroundings').flush(SURROUNDINGS);
+    http
+      .expectOne((r) => r.url === '/api/surroundings')
+      .flush({ code: 'INTERNAL_ERROR' }, { status: 500, statusText: 'Error' });
+    await settle(fixture);
+
+    // 会場の情報はそのまま、公演の場所にエラーと「もう一度読み込む」
+    const info = el.querySelector('.ct-map-panel app-venue-info') as HTMLElement;
+    expect(info).not.toBeNull();
+    const retry = Array.from(info.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('もう一度読み込む'),
+    ) as HTMLButtonElement;
+    expect(retry).toBeTruthy();
+    retry.click();
+    const reload = http.expectOne((r) => r.url === '/api/surroundings');
+    expect(reload.request.params.get('lang')).toBe('ja');
+    reload.flush({
+      ...NEARBY,
+      venues: [{ ...NEARBY.venues[0], venueId: 'FC000010', name: ko('다른 극장') }],
+    });
+    await settle(fixture);
+
+    expect(el.querySelector('app-venue-info')).toBeNull();
+    const list = el.querySelector('.ct-map-panel app-nearby-list') as HTMLElement;
+    expect(list).not.toBeNull();
+    const tabs = Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]'));
+    expect(tabs[0].textContent?.trim()).toBe('公演');
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[0]);
+    http.expectNone((r) => r.url.startsWith('/api/venues/'));
+  });
+
   describe('handset', () => {
     beforeEach(() => handset.set(true));
 
@@ -848,6 +886,34 @@ describe('MapPage SC-01', () => {
       expect(el.querySelector('.ct-map-sheet--open app-nearby-list')).not.toBeNull();
       const firstTab = el.querySelector<HTMLElement>('.ct-map-sheet app-nearby-list [role="tab"]');
       expect(document.activeElement).toBe(firstTab);
+    });
+
+    it('keeps the sheet on 「地図」 without moving focus when the venue is gone, then shows the list on 「一覧」 (M-33)', async () => {
+      const { fixture, el } = await nearbyWithVenue();
+      const toggles = () =>
+        Array.from(el.querySelectorAll<HTMLButtonElement>('.ct-map-sheet__toggle button'));
+      toggles()[0].click();
+      await settle(fixture);
+      expect(el.querySelector('.ct-map-sheet--open')).toBeNull();
+      const before = document.activeElement;
+
+      await switchToJaWithNearby(fixture, { ...NEARBY, venues: [] });
+      // 選択は外れるが、シートは「地図」のまま。一覧がないのでフォーカスは動かさない
+      expect(el.querySelector('app-venue-info')).toBeNull();
+      expect(el.querySelector('.ct-map-sheet--open')).toBeNull();
+      expect(el.querySelector('app-nearby-list')).toBeNull();
+      expect(document.activeElement).toBe(before);
+
+      const toList = toggles()[1];
+      expect(toList.textContent?.trim()).toBe('一覧');
+      toList.click();
+      await settle(fixture);
+      const list = el.querySelector('.ct-map-sheet--open app-nearby-list') as HTMLElement;
+      expect(list).not.toBeNull();
+      expect(el.querySelector('app-venue-info')).toBeNull();
+      const tabs = Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]'));
+      expect(tabs[0].textContent?.trim()).toBe('公演');
+      expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     });
 
     it('searches by the keyword field on the map', async () => {

@@ -606,6 +606,8 @@ export class MapPage {
     this.nearby.set({ status: 'loading' });
     this.nearbyRequest = this.surroundings.nearby(position.lat, position.lng, lang).subscribe({
       next: (data) => {
+        // 会場を選んでいる間の API-05 の読み直しは、成功するたびに会場の有無を確かめる（M-33）。言語の切り替え後に
+        // 失敗し、会場の情報の「もう一度読み込む」（reloadVenuePerformances → reloadNearby）で成功したときも同じ
         const venueId = this.selectedVenueId();
         this.nearby.set({ status: 'ok', data });
         if (venueId !== null && !data.venues.some((v) => v.venueId === venueId)) {
