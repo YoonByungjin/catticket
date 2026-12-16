@@ -1,3 +1,33 @@
+<div align="center">
+
+[![Typing SVG](https://readme-typing-svg.demolab.com/?font=Noto+Sans+KR&weight=800&size=30&pause=2000&color=4338CA&center=true&vCenter=true&width=800&height=80&lines=%F0%9F%90%B1+CatTicket+%3A+Seoul+Performance+Map;%F0%9F%90%B1+CatTicket+%3A+%EC%84%9C%EC%9A%B8+%EA%B3%B5%EC%97%B0+%EC%A0%95%EB%B3%B4+%EC%A7%80%EB%8F%84+%EC%84%9C%EB%B9%84%EC%8A%A4;%F0%9F%90%B1+CatTicket+%3A+%E3%82%BD%E3%82%A6%E3%83%AB%E3%81%AE%E5%85%AC%E6%BC%94%E6%83%85%E5%A0%B1%E3%82%92%E5%9C%B0%E5%9B%B3%E3%81%A7%E6%8E%A2%E3%81%99)](https://git.io/typing-svg)
+
+**ソウルの公演情報を地図で探せる Web サービス**<br>
+**서울의 공연 정보를 지도로 찾는 웹 서비스**
+
+![status](https://img.shields.io/badge/status-%E9%96%8B%E7%99%BA%E4%B8%AD%20%2F%20%EA%B0%9C%EB%B0%9C%20%EC%A4%91-F59E0B?style=flat-square)
+
+![Java](https://img.shields.io/badge/Java-21-007396?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![MyBatis](https://img.shields.io/badge/MyBatis-Starter%204.1.0-DC382D?style=flat-square)
+![Flyway](https://img.shields.io/badge/Flyway-%E2%9C%94-CC0200?style=flat-square&logo=flyway&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-22-DD0031?style=flat-square&logo=angular&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI-2088FF?style=flat-square&logo=githubactions&logoColor=white)
+![Google Maps API](https://img.shields.io/badge/Google%20Maps%20API-%E2%9C%94-4285F4?style=flat-square&logo=googlemaps&logoColor=white)
+![KOPIS API](https://img.shields.io/badge/KOPIS%20API-%E2%9C%94-6E5494?style=flat-square)
+![Azure Translator](https://img.shields.io/badge/Azure%20Translator-%E2%9C%94-0078D4?style=flat-square)
+
+<br>
+
+**[🇯🇵 日本語](#ja)** | **[🇰🇷 한국어](#ko)**
+
+</div>
+
+<a name="ja"></a>
+
 # CatTicket
 
 ソウルの公演情報を地図で探せる Web サービス（仮）。
@@ -8,6 +38,23 @@
 >
 > - **できたもの**: 地図・検索と公演詳細（SC-01・SC-02）、人気順位・人気急上昇・ジャンル別トレンド（SC-03）、KOPIS の日次収集と翻訳（B-01）、駅・コインロッカーの取り込み（B-02）
 > - **これから**: 認証、アカウント・お気に入り・レビュー、管理者の画面、テスト工程、公開
+
+## 画面
+
+| 地図・検索（SC-01） |
+|---|
+| ![地図・検索](docs/images/01-map.png) |
+| 地図に会場の印を表示し、期間・区・ジャンル・公演の状態・キーワードで公演を探せます。印の数字はその会場の公演の件数です。 |
+
+| 人気・トレンド（SC-03） |
+|---|
+| ![人気・トレンド](docs/images/02-rankings.png) |
+| KOPIS の人気順位を日次・週次・月次とジャンルで切り替えて表示します。「急上昇」「トレンド」のタブもあります。 |
+
+| 公演詳細（SC-02） |
+|---|
+| ![公演詳細](docs/images/03-detail.png) |
+| 公演の期間・会場・出演者・価格などと予約サイトのリンク、会場から 500m 以内の駅・コインロッカーを表示します。日本語表示では翻訳と原文を並べます。 |
 
 ## 開発の進め方
 
@@ -30,6 +77,125 @@
 | データベース | MySQL 8.4 |
 | 外部サービス | Google Maps JavaScript API（地図）, KOPIS Open API（公演データ）, Azure AI Translator（翻訳）, ソウル交通公社の公共データ（駅・コインロッカー） |
 | 開発環境 | Docker Compose, VS Code, GitHub Actions（CI） |
+
+## システム構成
+
+```mermaid
+flowchart LR
+  user(["ブラウザ"])
+  subgraph app["CatTicket"]
+    fe["Angular<br>画面（SPA）"]
+    subgraph be["Spring Boot"]
+      api["API<br>Controller → Service → Mapper"]
+      batch["バッチ<br>B-01 毎日 06:00（Asia/Seoul）<br>B-02 運営者が手で実行"]
+    end
+    db[("MySQL 8.4")]
+  end
+  subgraph ext["外部サービス"]
+    gmaps["Google Maps<br>JavaScript API"]
+    kopis["KOPIS Open API"]
+    azure["Azure AI Translator"]
+    pub["ソウル交通公社の公共データ<br>（CSV。リポジトリに配置）"]
+  end
+  user --> fe
+  fe -- "/api (REST)" --> api
+  fe -- "地図の読み込み（キーは API-07 で受け取る）" --> gmaps
+  api --> db
+  batch -- "B-01 公演・人気順位・統計" --> kopis
+  batch -- "B-01 S7 翻訳" --> azure
+  pub -. "B-02 駅・コインロッカー" .-> batch
+  batch --> db
+```
+
+- 地図はブラウザから Google へ直接読み込みます。キーはビルドに含めず、`GET /api/map-config`（API-07）で渡します（ADR 0006・0018）。
+- B-01（KOPIS の日次収集と翻訳）はアプリの中のスケジューラーで動きます。流れは次のとおりです（S5 は欠番。詳細は [05 バッチ設計書](docs/design/05-batch.md)）。
+
+```mermaid
+flowchart LR
+  L1["ロックを取る"] --> S1["S1 公演"] --> S2["S2 人気順位"] --> S3["S3 受賞作"] --> S4["S4 未収集の公演の補完"] --> S6["S6 ジャンル別トレンド"] --> S7["S7 翻訳"] --> R["実行の記録"]
+```
+
+## ER 図
+
+主なテーブルと主なカラムだけを載せています（全 18 テーブル）。全体は [04 テーブル設計書の 2. ER 図](docs/design/04-tables.md#2-er-図) を参照してください。
+
+```mermaid
+erDiagram
+  venue ||--o{ performance : "会場の公演"
+  performance ||--o{ booking_site : "予約サイト"
+  performance ||--o{ favorite : "お気に入り"
+  performance ||--o{ review : "レビュー"
+  app_user ||--o{ favorite : "登録"
+  app_user ||--o{ review : "投稿"
+  station ||--o{ coin_locker : "駅のコインロッカー"
+  ranking_collection ||--o{ ranking_entry : "その期間の順位"
+  ranking_entry }o..o| performance : "KOPIS の公演 ID で結ぶ（外部キーなし）"
+
+  venue {
+    bigint id PK
+    varchar kopis_venue_id UK
+    varchar name
+    varchar district
+    decimal latitude
+    decimal longitude
+  }
+  performance {
+    bigint id PK
+    varchar kopis_performance_id UK
+    bigint venue_id FK
+    varchar title
+    date start_date
+    date end_date
+    varchar genre_code
+  }
+  booking_site {
+    bigint id PK
+    bigint performance_id FK
+    varchar url
+  }
+  station {
+    bigint id PK
+    varchar external_station_code UK
+    tinyint line
+    varchar name_ko
+    decimal latitude
+    decimal longitude
+  }
+  coin_locker {
+    bigint id PK
+    bigint station_id FK
+    varchar location_text
+  }
+  ranking_collection {
+    bigint id PK
+    enum period_type
+    date period_start
+    varchar genre_code
+  }
+  ranking_entry {
+    bigint id PK
+    bigint ranking_collection_id FK
+    int provider_rank
+    varchar kopis_performance_id
+  }
+  app_user {
+    bigint id PK
+    varchar email UK
+    varchar nickname
+    enum role
+  }
+  favorite {
+    bigint id PK
+    bigint user_id FK
+    bigint performance_id FK
+  }
+  review {
+    bigint id PK
+    bigint user_id FK
+    bigint performance_id FK
+    tinyint rating
+  }
+```
 
 ## ディレクトリ構成
 
@@ -100,6 +266,8 @@ CI（GitHub Actions、[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）�
 
 ---
 
+<a name="ko"></a>
+
 ## 한국어
 
 서울의 공연 정보를 지도로 찾는 웹 서비스(가칭).
@@ -110,6 +278,23 @@ CI（GitHub Actions、[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）�
 >
 > - **완성된 것**: 지도·검색과 공연 상세(SC-01·SC-02), 인기 순위·인기 급상승·장르별 트렌드(SC-03), KOPIS 일간 수집과 번역(B-01), 역·물품보관함 가져오기(B-02)
 > - **앞으로 할 것**: 인증, 계정·즐겨찾기·리뷰, 관리자 화면, 테스트 공정, 공개
+
+### 화면
+
+| 지도·검색 (SC-01) |
+|---|
+| ![지도·검색](docs/images/01-map.png) |
+| 지도에 공연장 표시를 띄우고, 기간·구·장르·공연 상태·키워드로 공연을 찾을 수 있습니다. 표시의 숫자는 그 공연장의 공연 건수입니다. |
+
+| 인기·트렌드 (SC-03) |
+|---|
+| ![인기·트렌드](docs/images/02-rankings.png) |
+| KOPIS 인기 순위를 일간·주간·월간과 장르로 바꿔 가며 보여 줍니다. 「급상승」「트렌드」 탭도 있습니다. |
+
+| 공연 상세 (SC-02) |
+|---|
+| ![공연 상세](docs/images/03-detail.png) |
+| 공연 기간·공연장·출연진·가격 등과 예매 사이트 링크, 공연장에서 500m 안의 역·물품보관함을 보여 줍니다. 일본어 표시에서는 번역과 원문을 나란히 보여 줍니다. |
 
 ### 개발 진행 방식
 
@@ -132,6 +317,125 @@ CI（GitHub Actions、[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）�
 | 데이터베이스 | MySQL 8.4 |
 | 외부 서비스 | Google Maps JavaScript API(지도), KOPIS Open API(공연 데이터), Azure AI Translator(번역), 서울교통공사 공공 데이터(역·물품보관함) |
 | 개발 환경 | Docker Compose, VS Code, GitHub Actions(CI) |
+
+### 시스템 구성
+
+```mermaid
+flowchart LR
+  user(["브라우저"])
+  subgraph app["CatTicket"]
+    fe["Angular<br>화면(SPA)"]
+    subgraph be["Spring Boot"]
+      api["API<br>Controller → Service → Mapper"]
+      batch["배치<br>B-01 매일 06:00 (Asia/Seoul)<br>B-02 운영자가 수동 실행"]
+    end
+    db[("MySQL 8.4")]
+  end
+  subgraph ext["외부 서비스"]
+    gmaps["Google Maps<br>JavaScript API"]
+    kopis["KOPIS Open API"]
+    azure["Azure AI Translator"]
+    pub["서울교통공사 공공 데이터<br>(CSV. 저장소에 배치)"]
+  end
+  user --> fe
+  fe -- "/api (REST)" --> api
+  fe -- "지도 불러오기 (키는 API-07로 받음)" --> gmaps
+  api --> db
+  batch -- "B-01 공연·인기 순위·통계" --> kopis
+  batch -- "B-01 S7 번역" --> azure
+  pub -. "B-02 역·물품보관함" .-> batch
+  batch --> db
+```
+
+- 지도는 브라우저에서 Google로 직접 불러옵니다. 키는 빌드에 넣지 않고 `GET /api/map-config`(API-07)로 넘깁니다(ADR 0006·0018).
+- B-01(KOPIS 일간 수집과 번역)은 앱 안의 스케줄러로 돕니다. 흐름은 다음과 같습니다(S5는 결번. 자세한 내용은 [05 배치 설계서](docs/design/05-batch.md)).
+
+```mermaid
+flowchart LR
+  L1["잠금 획득"] --> S1["S1 공연"] --> S2["S2 인기 순위"] --> S3["S3 수상작"] --> S4["S4 미수집 공연 보완"] --> S6["S6 장르별 트렌드"] --> S7["S7 번역"] --> R["실행 기록"]
+```
+
+### ERD
+
+주요 테이블과 주요 컬럼만 실었습니다(전체 18개 테이블). 전체는 [04 테이블 설계서의 2. ER 図](docs/design/04-tables.md#2-er-図)를 참조하세요.
+
+```mermaid
+erDiagram
+  venue ||--o{ performance : "공연장의 공연"
+  performance ||--o{ booking_site : "예매 사이트"
+  performance ||--o{ favorite : "즐겨찾기"
+  performance ||--o{ review : "리뷰"
+  app_user ||--o{ favorite : "등록"
+  app_user ||--o{ review : "작성"
+  station ||--o{ coin_locker : "역의 물품보관함"
+  ranking_collection ||--o{ ranking_entry : "그 기간의 순위"
+  ranking_entry }o..o| performance : "KOPIS 공연 ID로 연결(외래 키 없음)"
+
+  venue {
+    bigint id PK
+    varchar kopis_venue_id UK
+    varchar name
+    varchar district
+    decimal latitude
+    decimal longitude
+  }
+  performance {
+    bigint id PK
+    varchar kopis_performance_id UK
+    bigint venue_id FK
+    varchar title
+    date start_date
+    date end_date
+    varchar genre_code
+  }
+  booking_site {
+    bigint id PK
+    bigint performance_id FK
+    varchar url
+  }
+  station {
+    bigint id PK
+    varchar external_station_code UK
+    tinyint line
+    varchar name_ko
+    decimal latitude
+    decimal longitude
+  }
+  coin_locker {
+    bigint id PK
+    bigint station_id FK
+    varchar location_text
+  }
+  ranking_collection {
+    bigint id PK
+    enum period_type
+    date period_start
+    varchar genre_code
+  }
+  ranking_entry {
+    bigint id PK
+    bigint ranking_collection_id FK
+    int provider_rank
+    varchar kopis_performance_id
+  }
+  app_user {
+    bigint id PK
+    varchar email UK
+    varchar nickname
+    enum role
+  }
+  favorite {
+    bigint id PK
+    bigint user_id FK
+    bigint performance_id FK
+  }
+  review {
+    bigint id PK
+    bigint user_id FK
+    bigint performance_id FK
+    tinyint rating
+  }
+```
 
 ### 디렉터리 구성
 
