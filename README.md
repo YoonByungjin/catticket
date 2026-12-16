@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Typing SVG](https://readme-typing-svg.demolab.com/?font=Noto+Sans+KR&weight=800&size=30&pause=2000&color=4338CA&center=true&vCenter=true&width=800&height=80&lines=%F0%9F%90%B1+CatTicket+%3A+Seoul+Performance+Map;%F0%9F%90%B1+CatTicket+%3A+%EC%84%9C%EC%9A%B8+%EA%B3%B5%EC%97%B0+%EC%A0%95%EB%B3%B4+%EC%A7%80%EB%8F%84+%EC%84%9C%EB%B9%84%EC%8A%A4;%F0%9F%90%B1+CatTicket+%3A+%E3%82%BD%E3%82%A6%E3%83%AB%E3%81%AE%E5%85%AC%E6%BC%94%E6%83%85%E5%A0%B1%E3%82%92%E5%9C%B0%E5%9B%B3%E3%81%A7%E6%8E%A2%E3%81%99)](https://git.io/typing-svg)
+[![Typing SVG](https://readme-typing-svg.demolab.com/?font=Noto+Sans+KR&weight=800&size=30&pause=2000&color=4338CA&center=true&vCenter=true&width=800&height=80&lines=%F0%9F%90%B1+CatTicket+%3A+Seoul+Performance+Map;%F0%9F%90%B1+CatTicket+%3A+%EC%84%9C%EC%9A%B8+%EA%B3%B5%EC%97%B0+%EC%A0%95%EB%B3%B4+%EC%A7%80%EB%8F%84+%EC%84%9C%EB%B9%84%EC%8A%A4;%F0%9F%90%B1+CatTicket+%3A+%E3%82%BD%E3%82%A6%E3%83%AB%E3%81%AE%E5%85%AC%E6%BC%94%E6%83%85%E5%A0%B1%E3%82%92%E5%9C%B0%E5%9B%B3%E3%81%A7%E6%8E%A2%E3%81%99)](https://github.com/DenverCoder1/readme-typing-svg)
 
 **ソウルの公演情報を地図で探せる Web サービス**<br>
 **서울의 공연 정보를 지도로 찾는 웹 서비스**
@@ -54,7 +54,7 @@
 | 公演詳細（SC-02） |
 |---|
 | ![公演詳細](docs/images/03-detail.png) |
-| 公演の期間・会場・出演者・価格などと予約サイトのリンク、会場から 500m 以内の駅・コインロッカーを表示します。日本語表示では翻訳と原文を並べます。 |
+| 公演の期間・会場・出演者・価格などと予約サイトのリンク、会場から 500m 以内の駅・コインロッカーを表示します。日本語表示では翻訳の下に原文を併記します。 |
 
 ## 開発の進め方
 
@@ -108,6 +108,7 @@ flowchart LR
 ```
 
 - 地図はブラウザから Google へ直接読み込みます。キーはビルドに含めず、`GET /api/map-config`（API-07）で渡します（ADR 0006・0018）。
+- 図には外部サービスとつながるバッチ（B-01・B-02）だけを載せています。B-03（管理者アカウントの登録）・B-04（期限の切れた認証前の申込の削除）は 05 を参照してください。
 - B-01（KOPIS の日次収集と翻訳）はアプリの中のスケジューラーで動きます。流れは次のとおりです（S5 は欠番。詳細は [05 バッチ設計書](docs/design/05-batch.md)）。
 
 ```mermaid
@@ -294,7 +295,7 @@ CI（GitHub Actions、[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）�
 | 공연 상세 (SC-02) |
 |---|
 | ![공연 상세](docs/images/03-detail.png) |
-| 공연 기간·공연장·출연진·가격 등과 예매 사이트 링크, 공연장에서 500m 안의 역·물품보관함을 보여 줍니다. 일본어 표시에서는 번역과 원문을 나란히 보여 줍니다. |
+| 공연 기간·공연장·출연진·가격 등과 예매 사이트 링크, 공연장에서 500m 안의 역·물품보관함을 보여 줍니다. 일본어 표시에서는 번역 아래에 원문을 함께 보여 줍니다. |
 
 ### 개발 진행 방식
 
@@ -348,6 +349,7 @@ flowchart LR
 ```
 
 - 지도는 브라우저에서 Google로 직접 불러옵니다. 키는 빌드에 넣지 않고 `GET /api/map-config`(API-07)로 넘깁니다(ADR 0006·0018).
+- 그림에는 외부 서비스와 연결되는 배치(B-01·B-02)만 실었습니다. B-03(관리자 계정 등록)·B-04(만료된 인증 전 신청 삭제)는 05를 참조하세요.
 - B-01(KOPIS 일간 수집과 번역)은 앱 안의 스케줄러로 돕니다. 흐름은 다음과 같습니다(S5는 결번. 자세한 내용은 [05 배치 설계서](docs/design/05-batch.md)).
 
 ```mermaid
